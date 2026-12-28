@@ -15,6 +15,7 @@
     {"src": "icons/maskable-512.png?v=2", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
   ],
   "shortcuts": [
+    {"name": "Add daily income", "url": "./#daily", "icons": [{"src": "icons/icon-192.png?v=2", "sizes": "192x192"}]},
     {"name": "Add an entry", "url": "./#add", "icons": [{"src": "icons/icon-192.png?v=2", "sizes": "192x192"}]}
   ]
 }
