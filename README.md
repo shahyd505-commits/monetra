@@ -1,6 +1,10 @@
 # Monetra
 
-A personal income and expense tracker for the Maldives: rufiyaa first, US dollars alongside, manual entry in a few taps, a card for each income source, budgets, recurring bills and backups.
+A personal income and expense tracker for the Maldives: rufiyaa first, US dollars alongside, manual entry in a few taps, a dashboard and analytics, budgets, recurring bills and backups.
+
+- **Income:** a card for each source, paid daily, weekly, monthly or irregularly. Daily income can be a different amount every day, added one day at a time or a week at once.
+- **Expenses:** name, category, who was paid, items on the receipt, tags and a note. Past names fill in the rest.
+- **Analytics:** by week, month, 6 months or year, compared with the period before.
 
 It is an installable web app (PWA). Once GitHub Pages is on, open the site on your phone and add it to your home screen. It then opens full screen with its own icon and works offline.
 
@@ -14,3 +18,4 @@ Entries are saved on the device in the browser's storage. Nothing is sent to a s
 - `manifest.webmanifest`: name, icon and full-screen settings for installing
 - `sw.js`: service worker that keeps the app working offline
 - `icons/`: app icons
+- `tools/make-artifact.py`: writes the copy that runs inside Claude
