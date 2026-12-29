@@ -379,7 +379,7 @@ car:'M5 11l2-5h10l2 5M4 11h16v6H4zM6 17v2M18 17v2M7.5 14h.01M16.5 14h.01',pers:'
 travel:'M4 14h16l-3 6H7zM12 14V3l6 8h-6',debt:'M3 10l9-6 9 6zM5 10v8M10 10v8M14 10v8M19 10v8M3 20h18',charity:'M18 14A8 8 0 1 1 10 5a6 6 0 0 0 8 9z',work:'M4 8h16v11H4zM9 8V5h6v3M4 13h16',other:'M6 12h.01M12 12h.01M18 12h.01',
 store:'M4 9l1-5h14l1 5M4 9a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0A2.7 2.7 0 0 0 20 9M5 12v8h14v-8',clock:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2',sun:'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6 19 19M19 5l-1.4 1.4M6.4 17.6 5 19',
 pen:'M4 20l1-5L16 4l4 4L9 19zM14 6l4 4',coin:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v10M15 9.5C14.5 8.5 13.3 8 12 8c-3.5 0-3.5 4 0 4s3.5 4 0 4c-1.3 0-2.5-.5-3-1.5',eye:'M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',
-left:'m14.5 6-6 6 6 6',right:'m9.5 6 6 6-6 6',flame:'M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-2 1-3.5 2-4.5.5 1.5 1.5 2 2 2C9.5 8 10 5 12 3z',eyeoff:'M4 4l16 16M9.9 5.2A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3 3.7M6.2 6.8A17 17 0 0 0 2 12s3.6 7 10 7a10 10 0 0 0 4.7-1.2M9.9 9.9a3 3 0 0 0 4.2 4.2',gear:'M4 7h9M17 7h3M4 17h3M11 17h9M15 5a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM9 15a2 2 0 1 0 0 4 2 2 0 0 0 0-4z'};
+left:'m14.5 6-6 6 6 6',right:'m9.5 6 6 6-6 6',flame:'M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-2 1-3.5 2-4.5.5 1.5 1.5 2 2 2C9.5 8 10 5 12 3z',finger:'M6.5 18.5C7.5 16.5 8 14.500 8 12a4 4 0 0 1 8 0c0 1.500-.1 3-.4 4.500M12 12c0 3.500-.6 6.300-2 9M14.800 20.500c.3-.7.500-1.400.7-2.100M4 15.500c.3-1.100.5-2.300.5-3.500a7.500 7.500 0 0 1 11.300-6.500M18.300 8a7.500 7.500 0 0 1 1.200 4c0 1.700-.1 3.200-.4 4.700',eyeoff:'M4 4l16 16M9.9 5.2A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3 3.7M6.2 6.8A17 17 0 0 0 2 12s3.6 7 10 7a10 10 0 0 0 4.7-1.2M9.9 9.9a3 3 0 0 0 4.2 4.2',gear:'M4 7h9M17 7h3M4 17h3M11 17h9M15 5a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM9 15a2 2 0 1 0 0 4 2 2 0 0 0 0-4z'};
 const ic=k=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[k]}"/></svg>`;
 const CATS=[['food','Food & dining','#d4110a'],['groc','Groceries','#e07b28'],['trans','Transport','#2e6f8e'],['rent','Rent & housing','#1f3b57'],['bills','Bills & utilities','#7a5195'],['phone','Phone & internet','#3a8fb7'],['shop','Shopping','#d45087'],['health','Health','#2a9d8f'],['family','Family & gifts','#c98a00'],['fun','Fun & outings','#8c564b'],['edu','Education','#5b6b2f'],['other','Other','#6b7b83']];
 const CATS2=[['cafe','Coffee & snacks','#a0522d'],['fuel','Fuel','#b5651d'],['care','Personal care','#c2577e'],['child','Children','#4c8c4a'],['home','Home & repairs','#54708c'],['sub','Subscriptions','#6a4ce2'],['travel','Travel & ferry','#0d8a9e'],['debt','Loans & debt','#8a2f3c'],['charity','Charity & zakat','#3f7d5b'],['work','Work & business','#4a5a9a']];
@@ -960,9 +960,9 @@ function page(p){
   ${grp('Month and display',[sel('startDay','Month starts on',sd(),[...Array(28)].map((_,i)=>[i+1,i===0?'The 1st':'The '+ord(i+1)]),'Match your payday if you like'),sel('weekStart','Week starts on',S.set.weekStart||0,[[0,'Sunday'],[1,'Monday'],[5,'Friday'],[6,'Saturday']]),sel('dev.theme','Appearance',DEV.theme||'',[['','Automatic'],['light','Light'],['dark','Dark']]),tog('dev.large','Larger text',DEV.large,'Makes everything easier to read'),tog('cents','Show cents (laari)',S.set.cents!==false),tog('showUsd','Show dollar amounts',S.set.showUsd!==false,'Next to rufiyaa totals'),fld('rate','Rufiyaa per US dollar',S.set.rate,'inputmode="decimal"')])}
   ${grp('Money',[go('accts','Accounts and balances',S.set.accts.length),go('cats','Categories',cats().filter(c=>!c.hidden).length),go('budgets','Budgets',S.set.budget?fm(S.set.budget):'Off'),go('bills','Recurring bills',bills().length||'None'),`<a class="li" href="#income" data-act="close"><span>Income sources</span><span class="v">${srcs().length} ›</span></a>`])}
   ${grp('New entries',[sel('defAcct','Default account',S.set.defAcct,[['','None'],...S.set.accts.map(a=>[a,a])]),sel('defCur','Default currency',S.set.defCur||'MVR',[['MVR','MVR'],['USD','USD']])])}
-  ${grp('Privacy',[tog('dev.hide','Hide amounts',DEV.hide,'Show * in place of each digit'),tog('dev.fp','Fingerprint to show amounts',DEV.fp,'Once hidden, amounts need your fingerprint or phone screen lock'),go('pin','App lock',DEV.pin?'On':'Off')])}
+  ${grp('Privacy',[tog('dev.hide','Hide amounts',DEV.hide,'Show * in place of each digit'),tog('dev.fp','Fingerprint to show amounts',DEV.fp,'Once hidden, amounts need your fingerprint or phone screen lock'),go('pin','App lock',DEV.pin?DEV.fpl?'Fingerprint':'Code':'Off')])}
   ${grp('Data',[`<div class="li"><span>Sync<small>${st==='local'?'Saved on this phone and works offline. Copy a backup now and then, and use it to move your data to a new phone.':'Saved to your Claude account, private to you, with a copy on this device for offline use.'}</small></span><span class="v">${esc($('#sync').lastChild.textContent)}</span></div>`,`<button class="li" data-act="csv"><span>Copy all entries as CSV<small>Paste into Excel or Google Sheets</small></span><span class="v" id="csvv">${all().length} ›</span></button>`,go('backup','Back up or restore'),go('wipe','Delete all data')])}
-  <div id="csvout"></div><p class="note" style="text-align:center;margin-top:18px">Monetra 2.6</p>`;
+  <div id="csvout"></div><p class="note" style="text-align:center;margin-top:18px">Monetra 2.7</p>`;
   if(p==='accts'){const bal=balances().b;return back('Accounts')+`<p class="note">Name each place you keep money and what was in it when you started. Balances add your income and take away spending logged to that account.</p>
   <div class="grp" id="acl" style="margin-top:12px">${S.set.accts.map(a=>accRow(a,(S.set.open||{})[a]||'')).join('')}</div>
   <button class="btn wide" data-act="accadd">Add an account</button><button class="save" data-act="accsave">Save accounts</button>
@@ -982,8 +982,8 @@ function page(p){
   <div class="fields"><label class="f">Usual amount<input id="bamt" inputmode="decimal" value="${esc(b.amt||'')}" placeholder="Blank if it varies"></label><label class="f">Currency<select id="bcur"><option ${b.cur!=='USD'?'selected':''}>MVR</option><option ${b.cur==='USD'?'selected':''}>USD</option></select></label></div>
   <div class="fields"><label class="f">Due on day<input id="bday" type="number" min="1" max="31" inputmode="numeric" value="${esc(b.day||1)}"></label><label class="f">Paid from<select id="bacc"><option value="">Any</option>${S.set.accts.map(a=>`<option ${a===b.acct?'selected':''}>${esc(a)}</option>`).join('')}</select></label></div>
   <button class="save" data-act="billsave" data-id="${esc(id)}">Save bill</button>${id?`<button class="btn wide danger" data-act="billdel" data-id="${esc(id)}">Remove bill</button>`:''}`}
-  if(p==='pin')return back('App lock')+(DEV.pin?`<p class="note">Monetra asks for your 4-digit code when you open it on this device, and again after a minute away.</p><button class="btn wide danger" data-act="pinoff">Turn off app lock</button>`
-    :`<p class="note">Set a 4-digit code that Monetra asks for on this device. It keeps casual eyes out; it does not encrypt your data. If you forget it, clearing this site's data in your browser removes the lock.</p>
+  if(p==='pin')return back('App lock')+(DEV.pin?`<p class="note">Monetra asks for your 4-digit code when you open it on this device, and again after a minute away.</p><div class="grp" style="margin-top:12px">${tog('dev.fpl','Open with fingerprint',DEV.fpl,'Uses your fingerprint or phone screen lock. Your 4-digit code still works as a backup.')}</div><button class="btn wide danger" data-act="pinoff">Turn off app lock</button>`
+    :`<p class="note">Set a 4-digit code that Monetra asks for on this device. You can then switch on fingerprint. It keeps casual eyes out; it does not encrypt your data. If you forget it, clearing this site's data in your browser removes the lock.</p>
   <label class="f">New code<input id="pin1" type="password" inputmode="numeric" maxlength="4" autocomplete="off"></label><label class="f">Type it again<input id="pin2" type="password" inputmode="numeric" maxlength="4" autocomplete="off"></label><p class="note warn" id="pinmsg"></p><button class="save" data-act="pinset">Turn on app lock</button>`);
   if(p==='backup')return back('Back up or restore')+`<p class="note">Copy this backup and keep it somewhere safe, such as your notes or email. To restore, paste a backup below. Restoring adds and updates entries; it does not delete anything.</p>
   <button class="btn wide" data-act="bkcopy">Copy backup</button><textarea id="bkin" placeholder="Paste a Monetra backup here" style="margin-top:12px"></textarea><p class="note" id="bkmsg"></p><button class="save" data-act="restore">Restore from backup</button>`;
@@ -1010,24 +1010,34 @@ const hash=s=>{let h=5381;for(const c of 'monetra:'+s)h=(h*33^c.charCodeAt(0))>>
 let fpOk=false,fpBusy=false,fpMiss=0;
 const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b))),unb64=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0)),rnd=n=>crypto.getRandomValues(new Uint8Array(n));
 (async()=>{try{const p=document.permissionsPolicy||document.featurePolicy;fpOk=!!window.PublicKeyCredential&&(!p||['create','get'].every(x=>!p.features().includes('publickey-credentials-'+x)||p.allowsFeature('publickey-credentials-'+x)))&&await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()}catch(e){}})();
-const fpMake=async()=>{const c=await navigator.credentials.create({publicKey:{challenge:rnd(32),rp:{name:'Monetra'},user:{id:rnd(16),name:'Monetra',displayName:'Monetra'},pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'discouraged'},timeout:60000}});DEV.fp=b64(c.rawId);saveDev();return true};
+const fpMake=async(key='fp')=>{const c=await navigator.credentials.create({publicKey:{challenge:rnd(32),rp:{name:'Monetra'},user:{id:rnd(16),name:'Monetra',displayName:'Monetra'},pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'discouraged'},timeout:60000}});DEV[key]=b64(c.rawId);saveDev();return true};
 /* If the phone has lost the key, three misses in a row make a new one, which needs the same finger. Nobody gets locked out of their own data. */
 async function fpAsk(make){
   if(fpBusy)return false;fpBusy=true;let ok=false;
-  try{if(make||fpMiss>=3)ok=await fpMake();else{const c=await navigator.credentials.get({publicKey:{challenge:rnd(32),allowCredentials:[{type:'public-key',id:unb64(DEV.fp),transports:['internal']}],userVerification:'required',timeout:60000}});ok=!!(new Uint8Array(c.response.authenticatorData)[32]&4)}}catch(e){}
+  try{if(make||fpMiss>=3)ok=await fpMake();else ok=await fpGet(DEV.fp)}catch(e){}
   fpBusy=false;fpMiss=ok?0:fpMiss+1;if(!ok)toast(make?'Fingerprint lock was not turned on':'Not confirmed, so amounts stay hidden');return ok}
+/* The app lock keeps a key of its own (DEV.fpl), so either lock can be switched off alone. The 4-digit code always works too. */
+let fpStop=null;
+const fpGet=async(id,signal)=>{const c=await navigator.credentials.get({signal,publicKey:{challenge:rnd(32),allowCredentials:[{type:'public-key',id:unb64(id),transports:['internal']}],userVerification:'required',timeout:60000}});return !!(new Uint8Array(c.response.authenticatorData)[32]&4)};
+async function fpOpen(auto){
+  if(!DEV.fpl||fpBusy)return;fpBusy=true;fpStop=new AbortController();let ok=false;
+  try{ok=await fpGet(DEV.fpl,fpStop.signal)}catch(e){}
+  fpBusy=false;if(!$('#lock').classList.contains('on'))return;
+  if(ok)unlocked();else $('#lmsg').textContent=auto?'Tap the fingerprint or enter your code':'Not confirmed. Try again or enter your code'}
+const unlocked=()=>{fpStop?.abort();fpStop=null;$('#lock').classList.remove('on');$('#lock').innerHTML=''};
 const fpOn=()=>!!DEV.fp&&DEV.hide;
 /* Screens that would show a saved amount in a box, or copy it out, ask first too. */
 const fpGate=({act,k='',id})=>act==='hide'||['edit','addlike','again','week','editsrc','csv','bkcopy'].includes(act)||act==='logsrc'&&S.src[id]?.exp&&freq(S.src[id])!=='daily'||act==='logbill'&&S.bill[id]?.amt||(act==='sp'||act==='settings')&&/^(accts|budgets|bill:.)/.test(k);
 let pinIn='',away=0;
-function lock(){if(!DEV.pin)return;pinIn='';const l=$('#lock');l.classList.add('on');l.innerHTML=`<span class="brand">Monetra</span><p id="lmsg">Enter your code</p><div class="pins">${'<i></i>'.repeat(4)}</div><div class="keys">${['1','2','3','4','5','6','7','8','9','','0','del'].map(k=>k?`<button class="key" data-lk="${k}" aria-label="${k==='del'?'Delete digit':k}">${k==='del'?DEL:k}</button>`:'<span></span>').join('')}</div>`}
+function lock(){if(!DEV.pin)return;pinIn='';const l=$('#lock');l.classList.add('on');l.innerHTML=`<span class="brand">Monetra</span><p id="lmsg">${DEV.fpl?'Use your fingerprint or enter your code':'Enter your code'}</p><div class="pins">${'<i></i>'.repeat(4)}</div><div class="keys">${['1','2','3','4','5','6','7','8','9',DEV.fpl?'fp':'','0','del'].map(k=>k?`<button class="key" data-lk="${k}" aria-label="${({del:'Delete digit',fp:'Use fingerprint'})[k]||k}">${k==='del'?DEL:k==='fp'?ic('finger'):k}</button>`:'<span></span>').join('')}</div>`;if(DEV.fpl)setTimeout(()=>{if(!document.hidden&&l.classList.contains('on'))fpOpen(true)},250)}
 function lk(k){
+  if(k==='fp'){fpOpen();return}
   pinIn=k==='del'?pinIn.slice(0,-1):(pinIn+k).slice(0,4);
   document.querySelectorAll('#lock .pins i').forEach((d,i)=>d.classList.toggle('f',i<pinIn.length));
-  if(pinIn.length===4){if(hash(pinIn)===DEV.pin){$('#lock').classList.remove('on');$('#lock').innerHTML=''}else{$('#lmsg').textContent='Wrong code, try again';pinIn='';setTimeout(()=>document.querySelectorAll('#lock .pins i').forEach(d=>d.classList.remove('f')),150)}}
+  if(pinIn.length===4){if(hash(pinIn)===DEV.pin)unlocked();else{$('#lmsg').textContent='Wrong code, try again';pinIn='';setTimeout(()=>document.querySelectorAll('#lock .pins i').forEach(d=>d.classList.remove('f')),150)}}
 }
 $('#lock').addEventListener('click',e=>{const b=e.target.closest('[data-lk]');if(b)lk(b.dataset.lk)});
-document.addEventListener('visibilitychange',()=>{if(document.hidden)away=Date.now();else if(DEV.pin&&away&&Date.now()-away>60000)lock()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)away=Date.now();else if(DEV.pin&&away&&Date.now()-away>60000&&!fpBusy)lock()});
 
 let tt=null;
 function toast(msg,undo,done){$('#toast').classList.toggle('plain',!done);$('#tmsg').textContent=msg;const u=$('#tundo');u.style.display=undo?'':'none';$('#toast').style.pointerEvents=undo?'':'none';last=undo;$('#toast').classList.remove('show');void $('#toast').offsetWidth;$('#toast').classList.add('show');clearTimeout(tt);tt=setTimeout(()=>$('#toast').classList.remove('show'),5000)}
@@ -1115,8 +1125,8 @@ function act(b,e){
       const name=$('#bname').value.trim();if(!name){$('#bname').focus();return}
       const bid=id||newId('b_');write(bid,{...(S.bill[bid]||{}),name,cat:$('#bcat').value,amt:num($('#bamt').value),cur:$('#bcur').value,day:Math.min(31,Math.max(1,parseInt($('#bday').value)||1)),acct:$('#bacc').value,gone:false});setSheet('bills');toast(id?'Bill updated':'Bill added');break}
     case 'billdel':{const s=S.bill[id];write(id,{...s,gone:true});setSheet('bills');toast('Bill removed',{id,b:{...s}});break}
-    case 'pinset':{const a=$('#pin1').value,c=$('#pin2').value;if(!/^\d{4}$/.test(a)){$('#pinmsg').textContent='Use exactly 4 digits.';return}if(a!==c){$('#pinmsg').textContent='The two codes don’t match.';return}DEV.pin=hash(a);saveDev();setSheet('main');toast('App lock is on');break}
-    case 'pinoff':DEV.pin='';saveDev();setSheet('main');toast('App lock is off');break;
+    case 'pinset':{const a=$('#pin1').value,c=$('#pin2').value;if(!/^\d{4}$/.test(a)){$('#pinmsg').textContent='Use exactly 4 digits.';return}if(a!==c){$('#pinmsg').textContent='The two codes don’t match.';return}DEV.pin=hash(a);saveDev();setSheet('pin');toast('App lock is on');break}
+    case 'pinoff':DEV.pin='';DEV.fpl='';saveDev();setSheet('main');toast('App lock is off');break;
     case 'csv':copyOut(csv(),b,'Copied '+all().length+' entries');break;
     case 'bkcopy':copyOut(JSON.stringify({app:'monetra',v:1,at:todayStr(),tx:S.tx,src:S.src,bill:S.bill,set:S.set}),b,'Backup copied');break;
     case 'restore':{
@@ -1142,6 +1152,9 @@ document.addEventListener('change',e=>{
   if(k==='dev.theme'){DEV.theme=el.value;saveDev();setTheme();return}
   const redo=()=>{render();setTimeout(()=>{if(sheet.classList.contains('open')&&P==='main')openSheet(page(P),true)},180)};
   if(k==='dev.hide'){const v=el.checked,go=()=>{DEV.hide=v;saveDev();redo()};if(!v&&DEV.fp){el.checked=true;fpAsk().then(ok=>ok&&go())}else go();return}
+  if(k==='dev.fpl'){const v=el.checked;if(!v){DEV.fpl='';saveDev();toast('Monetra opens with your code');return}
+    el.checked=false;if(!fpOk){toast('This needs the installed app and a phone with a fingerprint or screen lock');return}
+    if(fpBusy)return;fpBusy=true;fpMake('fpl').then(()=>{el.checked=true;toast('Monetra now opens with your fingerprint')},()=>toast('Fingerprint was not turned on')).then(()=>{fpBusy=false});return}
   if(k==='dev.fp'){const v=el.checked;el.checked=!v;
     if(v&&!fpOk){toast('This needs the installed app and a phone with a fingerprint or screen lock');return}
     fpAsk(v).then(ok=>{if(!ok)return;if(!v)DEV.fp='';saveDev();redo();toast(v?'Fingerprint lock is on':'Fingerprint lock is off')});return}
