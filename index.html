@@ -36,6 +36,7 @@ body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webki
 input,textarea{-webkit-user-select:text;user-select:text}
 html{background:var(--bg)}
 #view{overflow-x:clip}
+s-tars{opacity:.75}tspan.stars{fill-opacity:.75}
 html.lockscroll{overflow:hidden}
 html.large #view,html.large .panel,html.large nav{zoom:1.14}
 html.large .panel{max-height:82dvh}
@@ -470,11 +471,16 @@ async function flush(){
 
 /* ---------- money ---------- */
 const nf0=new Intl.NumberFormat('en-US',{maximumFractionDigits:0}),nf2=new Intl.NumberFormat('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
-/* With amounts hidden, every figure on screen comes out as asterisks, always the same number so length gives nothing away. */
-const STARS='****';
-const fm=(v,cur='MVR')=>{if(DEV.hide)return(cur==='USD'?'$':'MVR ')+STARS;const a=Math.abs(v);const r=S.set.cents===false?Math.round(a):Math.round(a*100)/100;return(v<0&&r?'−':'')+(cur==='USD'?'$':'MVR ')+(r%1?nf2:nf0).format(r)};
+/* With amounts hidden, each digit comes out as an asterisk: 25,987.98 reads *****.** The invisible mark in front lets
+   the observer below find our asterisks, and only ours, to fade them. */
+const HM='\u2060',stars=t=>HM+t.replace(/,/g,'').replace(/\d/g,'*');
+new MutationObserver(()=>{if(!DEV.hide)return;const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT),l=[];while(w.nextNode())if(w.currentNode.data.includes(HM)&&!/^(SCRIPT|TEXTAREA)$/.test(w.currentNode.parentNode.nodeName))l.push(w.currentNode);
+  for(const n of l){const svg=n.parentNode.namespaceURI.endsWith('svg'),f=document.createDocumentFragment();
+    n.data.split(/(\u2060\*+(?:\.\*+)?)/).forEach(x=>{if(x[0]!==HM)return x&&f.append(x);const e=svg?document.createElementNS('http://www.w3.org/2000/svg','tspan'):document.createElement('s-tars');e.setAttribute('class','stars');e.textContent=x.slice(1);f.append(e)});n.replaceWith(f)}
+}).observe(document.body,{childList:true,subtree:true,characterData:true});
+const fm=(v,cur='MVR')=>{const a=Math.abs(v);const r=S.set.cents===false?Math.round(a):Math.round(a*100)/100;const c=cur==='USD'?'$':'MVR ',n=(r%1?nf2:nf0).format(r);return DEV.hide?c+stars(n):(v<0&&r?'−':'')+c+n};
 const mm=(v,cur)=>`<span class="m">${esc(fm(v,cur))}</span>`;
-const kfm=v=>{if(DEV.hide)return STARS;const a=Math.abs(v);return a<1000?nf0.format(a):a<1e6?(Math.round(a/100)/10)+'k':(Math.round(a/1e5)/10)+'M'};
+const kfm=v=>{const a=Math.abs(v),n=a<1000?nf0.format(a):a<1e6?(Math.round(a/100)/10)+'k':(Math.round(a/1e5)/10)+'M';return DEV.hide?stars(n):n};
 const usd=v=>S.set.showUsd===false?'':'≈ '+fm(v/(S.set.rate||15.42),'USD');
 const mvr=t=>t.cur==='USD'?t.amt*(t.rate||S.set.rate):t.amt;
 const isInc=t=>t.type==='inc';
@@ -954,9 +960,9 @@ function page(p){
   ${grp('Month and display',[sel('startDay','Month starts on',sd(),[...Array(28)].map((_,i)=>[i+1,i===0?'The 1st':'The '+ord(i+1)]),'Match your payday if you like'),sel('weekStart','Week starts on',S.set.weekStart||0,[[0,'Sunday'],[1,'Monday'],[5,'Friday'],[6,'Saturday']]),sel('dev.theme','Appearance',DEV.theme||'',[['','Automatic'],['light','Light'],['dark','Dark']]),tog('dev.large','Larger text',DEV.large,'Makes everything easier to read'),tog('cents','Show cents (laari)',S.set.cents!==false),tog('showUsd','Show dollar amounts',S.set.showUsd!==false,'Next to rufiyaa totals'),fld('rate','Rufiyaa per US dollar',S.set.rate,'inputmode="decimal"')])}
   ${grp('Money',[go('accts','Accounts and balances',S.set.accts.length),go('cats','Categories',cats().filter(c=>!c.hidden).length),go('budgets','Budgets',S.set.budget?fm(S.set.budget):'Off'),go('bills','Recurring bills',bills().length||'None'),`<a class="li" href="#income" data-act="close"><span>Income sources</span><span class="v">${srcs().length} ›</span></a>`])}
   ${grp('New entries',[sel('defAcct','Default account',S.set.defAcct,[['','None'],...S.set.accts.map(a=>[a,a])]),sel('defCur','Default currency',S.set.defCur||'MVR',[['MVR','MVR'],['USD','USD']])])}
-  ${grp('Privacy',[tog('dev.hide','Hide amounts',DEV.hide,'Show **** in place of figures'),go('pin','App lock',DEV.pin?'On':'Off')])}
+  ${grp('Privacy',[tog('dev.hide','Hide amounts',DEV.hide,'Show * in place of each digit'),tog('dev.fp','Fingerprint to show amounts',DEV.fp,'Once hidden, amounts need your fingerprint or phone screen lock'),go('pin','App lock',DEV.pin?'On':'Off')])}
   ${grp('Data',[`<div class="li"><span>Sync<small>${st==='local'?'Saved on this phone and works offline. Copy a backup now and then, and use it to move your data to a new phone.':'Saved to your Claude account, private to you, with a copy on this device for offline use.'}</small></span><span class="v">${esc($('#sync').lastChild.textContent)}</span></div>`,`<button class="li" data-act="csv"><span>Copy all entries as CSV<small>Paste into Excel or Google Sheets</small></span><span class="v" id="csvv">${all().length} ›</span></button>`,go('backup','Back up or restore'),go('wipe','Delete all data')])}
-  <div id="csvout"></div><p class="note" style="text-align:center;margin-top:18px">Monetra 2.4</p>`;
+  <div id="csvout"></div><p class="note" style="text-align:center;margin-top:18px">Monetra 2.6</p>`;
   if(p==='accts'){const bal=balances().b;return back('Accounts')+`<p class="note">Name each place you keep money and what was in it when you started. Balances add your income and take away spending logged to that account.</p>
   <div class="grp" id="acl" style="margin-top:12px">${S.set.accts.map(a=>accRow(a,(S.set.open||{})[a]||'')).join('')}</div>
   <button class="btn wide" data-act="accadd">Add an account</button><button class="save" data-act="accsave">Save accounts</button>
@@ -999,6 +1005,20 @@ function copyOut(t,btn,label){
 const hash=s=>{let h=5381;for(const c of 'monetra:'+s)h=(h*33^c.charCodeAt(0))>>>0;return h.toString(36)};
 
 /* ---------- lock ---------- */
+/* Fingerprint lock for hidden amounts. The phone checks the finger (or its own screen lock) and only tells us yes or no;
+   DEV.fp is the id of the key it made. Like the app lock this stops people looking, it does not encrypt anything. */
+let fpOk=false,fpBusy=false,fpMiss=0;
+const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b))),unb64=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0)),rnd=n=>crypto.getRandomValues(new Uint8Array(n));
+(async()=>{try{const p=document.permissionsPolicy||document.featurePolicy;fpOk=!!window.PublicKeyCredential&&(!p||['create','get'].every(x=>!p.features().includes('publickey-credentials-'+x)||p.allowsFeature('publickey-credentials-'+x)))&&await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()}catch(e){}})();
+const fpMake=async()=>{const c=await navigator.credentials.create({publicKey:{challenge:rnd(32),rp:{name:'Monetra'},user:{id:rnd(16),name:'Monetra',displayName:'Monetra'},pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'discouraged'},timeout:60000}});DEV.fp=b64(c.rawId);saveDev();return true};
+/* If the phone has lost the key, three misses in a row make a new one, which needs the same finger. Nobody gets locked out of their own data. */
+async function fpAsk(make){
+  if(fpBusy)return false;fpBusy=true;let ok=false;
+  try{if(make||fpMiss>=3)ok=await fpMake();else{const c=await navigator.credentials.get({publicKey:{challenge:rnd(32),allowCredentials:[{type:'public-key',id:unb64(DEV.fp),transports:['internal']}],userVerification:'required',timeout:60000}});ok=!!(new Uint8Array(c.response.authenticatorData)[32]&4)}}catch(e){}
+  fpBusy=false;fpMiss=ok?0:fpMiss+1;if(!ok)toast(make?'Fingerprint lock was not turned on':'Not confirmed, so amounts stay hidden');return ok}
+const fpOn=()=>!!DEV.fp&&DEV.hide;
+/* Screens that would show a saved amount in a box, or copy it out, ask first too. */
+const fpGate=({act,k='',id})=>act==='hide'||['edit','addlike','again','week','editsrc','csv','bkcopy'].includes(act)||act==='logsrc'&&S.src[id]?.exp&&freq(S.src[id])!=='daily'||act==='logbill'&&S.bill[id]?.amt||(act==='sp'||act==='settings')&&/^(accts|budgets|bill:.)/.test(k);
 let pinIn='',away=0;
 function lock(){if(!DEV.pin)return;pinIn='';const l=$('#lock');l.classList.add('on');l.innerHTML=`<span class="brand">Monetra</span><p id="lmsg">Enter your code</p><div class="pins">${'<i></i>'.repeat(4)}</div><div class="keys">${['1','2','3','4','5','6','7','8','9','','0','del'].map(k=>k?`<button class="key" data-lk="${k}" aria-label="${k==='del'?'Delete digit':k}">${k==='del'?DEL:k}</button>`:'<span></span>').join('')}</div>`}
 function lk(k){
@@ -1010,12 +1030,16 @@ $('#lock').addEventListener('click',e=>{const b=e.target.closest('[data-lk]');if
 document.addEventListener('visibilitychange',()=>{if(document.hidden)away=Date.now();else if(DEV.pin&&away&&Date.now()-away>60000)lock()});
 
 let tt=null;
-function toast(msg,undo,done){$('#toast').classList.toggle('plain',!done);$('#tmsg').textContent=msg;const u=$('#tundo');u.style.display=undo?'':'none';last=undo;$('#toast').classList.remove('show');void $('#toast').offsetWidth;$('#toast').classList.add('show');clearTimeout(tt);tt=setTimeout(()=>$('#toast').classList.remove('show'),5000)}
+function toast(msg,undo,done){$('#toast').classList.toggle('plain',!done);$('#tmsg').textContent=msg;const u=$('#tundo');u.style.display=undo?'':'none';$('#toast').style.pointerEvents=undo?'':'none';last=undo;$('#toast').classList.remove('show');void $('#toast').offsetWidth;$('#toast').classList.add('show');clearTimeout(tt);tt=setTimeout(()=>$('#toast').classList.remove('show'),5000)}
 $('#tundo').addEventListener('click',()=>{if(last){write(last.id,last.b);last=null}$('#toast').classList.remove('show')});
 const num=s=>parseFloat(String(s).replace(/,/g,''))||0;
 
 document.addEventListener('click',e=>{
-  const b=e.target.closest('[data-act]');if(!b||b.closest('#lock'))return;const k=b.dataset.k,id=b.dataset.id;
+  const b=e.target.closest('[data-act]');if(!b||b.closest('#lock'))return;
+  if(fpOn()&&fpGate(b.dataset)){e.preventDefault();fpAsk().then(ok=>ok&&act(b,e))}else act(b,e);
+});
+function act(b,e){
+  const k=b.dataset.k,id=b.dataset.id;
   switch(b.dataset.act){
     case 'add':addSheet({type:view==='income'||view==='activity'&&F.t==='inc'?'inc':'exp',cat:TABS[view]?.k});break;
     case 'addtab':addSheet({type:'exp',cat:k});break;
@@ -1107,7 +1131,7 @@ document.addEventListener('click',e=>{
       for(const i of [...Object.keys(S.tx),...Object.keys(S.src),...Object.keys(S.bill),'settings'])write(i,null,true);
       saveLocal();flush();shut();render();toast('All data deleted');break}
   }
-});
+}
 document.addEventListener('change',e=>{
   const el=e.target,k=el.dataset.set;
   if(el.id==='fc'||el.id==='fa'){F[el.id[1]]=el.value;F.n=150;render();return}
@@ -1116,7 +1140,11 @@ document.addEventListener('change',e=>{
   if(!k)return;
   if(k==='dev.large'){DEV.large=el.checked;saveDev();setSize();drawFigs();return}
   if(k==='dev.theme'){DEV.theme=el.value;saveDev();setTheme();return}
-  if(k==='dev.hide'){DEV.hide=el.checked;saveDev();render();setTimeout(()=>{if(sheet.classList.contains('open'))openSheet(page(P),true)},180);return}
+  const redo=()=>{render();setTimeout(()=>{if(sheet.classList.contains('open')&&P==='main')openSheet(page(P),true)},180)};
+  if(k==='dev.hide'){const v=el.checked,go=()=>{DEV.hide=v;saveDev();redo()};if(!v&&DEV.fp){el.checked=true;fpAsk().then(ok=>ok&&go())}else go();return}
+  if(k==='dev.fp'){const v=el.checked;el.checked=!v;
+    if(v&&!fpOk){toast('This needs the installed app and a phone with a fingerprint or screen lock');return}
+    fpAsk(v).then(ok=>{if(!ok)return;if(!v)DEV.fp='';saveDev();redo();toast(v?'Fingerprint lock is on':'Fingerprint lock is off')});return}
   let v=el.type==='checkbox'?el.checked:el.value;
   if(k==='rate'){v=num(v);if(!(v>0)){el.value=S.set.rate;return}}
   if(k==='startDay'||k==='warn'||k==='weekStart')v=+v;
@@ -1148,7 +1176,7 @@ addEventListener('hashchange',()=>{render();scrollTo(0,0)});
 if(location.hash==='#daily'){history.replaceState(null,'','#home');lock();render();$('.dform input')?.focus()}else if(location.hash==='#add'){history.replaceState(null,'','#home');lock();render();addSheet({})}else{lock();render()}
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({A,N,WK}));hot?.ready?.(d=>{if(d?.A){A=d.A;drawAdd()}else if(d?.N){N=d.N;drawSrc()}else if(d?.WK){WK=d.WK;drawWeek()}});
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
-if('serviceWorker' in navigator){const had=!!navigator.serviceWorker.controller;let due=false;const go=()=>{if(due&&!sheet.classList.contains('open')&&!Object.values(DV).some(Boolean))location.reload()};navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had){due=true;if(document.hidden)go()}});document.addEventListener('visibilitychange',()=>{if(document.hidden)go();else navigator.serviceWorker.getRegistration().then(r=>r&&r.update()).catch(()=>{})});addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}
+if('serviceWorker' in navigator){const had=!!navigator.serviceWorker.controller;let due=false;const go=()=>{if(due&&!fpBusy&&!sheet.classList.contains('open')&&!Object.values(DV).some(Boolean))location.reload()};navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had){due=true;if(document.hidden)go()}});document.addEventListener('visibilitychange',()=>{if(document.hidden)go();else navigator.serviceWorker.getRegistration().then(r=>r&&r.update()).catch(()=>{})});addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}
 }
 </script>
 </body>
