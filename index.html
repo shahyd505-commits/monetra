@@ -289,7 +289,6 @@ select.li-in{text-align:start}
 .ed .dot{width:36px;height:36px;border-radius:10px}
 .bal{display:flex;justify-content:space-between;gap:12px;padding:8px 0;font-size:15px}
 .bal b{font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
-body.hide .m{filter:blur(9px);user-select:none}
 #lock{position:fixed;inset:0;z-index:30;background:var(--bg);display:none;flex-direction:column;align-items:center;justify-content:center;padding:24px}
 #lock.on{display:flex}
 #lock .brand{margin:0 0 8px;font-size:30px}
@@ -379,7 +378,7 @@ car:'M5 11l2-5h10l2 5M4 11h16v6H4zM6 17v2M18 17v2M7.5 14h.01M16.5 14h.01',pers:'
 travel:'M4 14h16l-3 6H7zM12 14V3l6 8h-6',debt:'M3 10l9-6 9 6zM5 10v8M10 10v8M14 10v8M19 10v8M3 20h18',charity:'M18 14A8 8 0 1 1 10 5a6 6 0 0 0 8 9z',work:'M4 8h16v11H4zM9 8V5h6v3M4 13h16',other:'M6 12h.01M12 12h.01M18 12h.01',
 store:'M4 9l1-5h14l1 5M4 9a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0A2.7 2.7 0 0 0 20 9M5 12v8h14v-8',clock:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2',sun:'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6 19 19M19 5l-1.4 1.4M6.4 17.6 5 19',
 pen:'M4 20l1-5L16 4l4 4L9 19zM14 6l4 4',coin:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v10M15 9.5C14.5 8.5 13.3 8 12 8c-3.5 0-3.5 4 0 4s3.5 4 0 4c-1.3 0-2.5-.5-3-1.5',eye:'M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',
-left:'m14.5 6-6 6 6 6',right:'m9.5 6 6 6-6 6',flame:'M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-2 1-3.5 2-4.5.5 1.5 1.5 2 2 2C9.5 8 10 5 12 3z',gear:'M4 7h9M17 7h3M4 17h3M11 17h9M15 5a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM9 15a2 2 0 1 0 0 4 2 2 0 0 0 0-4z'};
+left:'m14.5 6-6 6 6 6',right:'m9.5 6 6 6-6 6',flame:'M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-2 1-3.5 2-4.5.5 1.5 1.5 2 2 2C9.5 8 10 5 12 3z',eyeoff:'M4 4l16 16M9.9 5.2A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3 3.7M6.2 6.8A17 17 0 0 0 2 12s3.6 7 10 7a10 10 0 0 0 4.7-1.2M9.9 9.9a3 3 0 0 0 4.2 4.2',gear:'M4 7h9M17 7h3M4 17h3M11 17h9M15 5a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM9 15a2 2 0 1 0 0 4 2 2 0 0 0 0-4z'};
 const ic=k=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[k]}"/></svg>`;
 const CATS=[['food','Food & dining','#d4110a'],['groc','Groceries','#e07b28'],['trans','Transport','#2e6f8e'],['rent','Rent & housing','#1f3b57'],['bills','Bills & utilities','#7a5195'],['phone','Phone & internet','#3a8fb7'],['shop','Shopping','#d45087'],['health','Health','#2a9d8f'],['family','Family & gifts','#c98a00'],['fun','Fun & outings','#8c564b'],['edu','Education','#5b6b2f'],['other','Other','#6b7b83']];
 const CATS2=[['cafe','Coffee & snacks','#a0522d'],['fuel','Fuel','#b5651d'],['care','Personal care','#c2577e'],['child','Children','#4c8c4a'],['home','Home & repairs','#54708c'],['sub','Subscriptions','#6a4ce2'],['travel','Travel & ferry','#0d8a9e'],['debt','Loans & debt','#8a2f3c'],['charity','Charity & zakat','#3f7d5b'],['work','Work & business','#4a5a9a']];
@@ -471,9 +470,11 @@ async function flush(){
 
 /* ---------- money ---------- */
 const nf0=new Intl.NumberFormat('en-US',{maximumFractionDigits:0}),nf2=new Intl.NumberFormat('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
-const fm=(v,cur='MVR')=>{const a=Math.abs(v);const r=S.set.cents===false?Math.round(a):Math.round(a*100)/100;return(v<0&&r?'−':'')+(cur==='USD'?'$':'MVR ')+(r%1?nf2:nf0).format(r)};
+/* With amounts hidden, every figure on screen comes out as asterisks, always the same number so length gives nothing away. */
+const STARS='****';
+const fm=(v,cur='MVR')=>{if(DEV.hide)return(cur==='USD'?'$':'MVR ')+STARS;const a=Math.abs(v);const r=S.set.cents===false?Math.round(a):Math.round(a*100)/100;return(v<0&&r?'−':'')+(cur==='USD'?'$':'MVR ')+(r%1?nf2:nf0).format(r)};
 const mm=(v,cur)=>`<span class="m">${esc(fm(v,cur))}</span>`;
-const kfm=v=>{const a=Math.abs(v);return a<1000?nf0.format(a):a<1e6?(Math.round(a/100)/10)+'k':(Math.round(a/1e5)/10)+'M'};
+const kfm=v=>{if(DEV.hide)return STARS;const a=Math.abs(v);return a<1000?nf0.format(a):a<1e6?(Math.round(a/100)/10)+'k':(Math.round(a/1e5)/10)+'M'};
 const usd=v=>S.set.showUsd===false?'':'≈ '+fm(v/(S.set.rate||15.42),'USD');
 const mvr=t=>t.cur==='USD'?t.amt*(t.rate||S.set.rate):t.amt;
 const isInc=t=>t.type==='inc';
@@ -609,7 +610,7 @@ function dayBox(s){
   const last=[...new Set([...(s.exp?[+s.exp]:[]),...all().filter(x=>isInc(x)&&x.src===id&&(x.cur||'MVR')===cur).slice(0,20).map(x=>x.amt)])].slice(0,4);
   return `<form class="dform" data-id="${esc(id)}"><label for="di-${esc(id)}">${got?mm(got)+' logged '+(d<dAdd(t,-1)?'on ':'')+name+`. <button type="button" class="lnk" data-act="day" data-d="${d}">Change</button>`:'How much did you make '+(d<dAdd(t,-1)?'on ':'')+name+'?'}</label>
   <div class="din"><input class="in1" id="di-${esc(id)}" data-day="${esc(id)}" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="${got?'Add more':cur==='USD'?'US dollars':'MVR'}" value="${esc(DV[id]||'')}"><button class="btn pri">Save</button></div></form>
-  ${last.length?`<div class="chips">${last.map(v=>`<button class="chip ghost" data-act="dayamt" data-id="${esc(id)}" data-k="${v}" aria-label="Save ${esc(fm(v,cur))} for ${name}">+ ${mm(v,cur)}</button>`).join('')}</div>`:''}
+  ${last.length&&!DEV.hide?`<div class="chips">${last.map(v=>`<button class="chip ghost" data-act="dayamt" data-id="${esc(id)}" data-k="${v}" aria-label="Save ${esc(fm(v,cur))} for ${name}">+ ${mm(v,cur)}</button>`).join('')}</div>`:''}
   ${id==='new'?'':`<div class="week">${[...Array(7)].map((_,i)=>{const x=dAdd(t,i-6),v=gotOn(id,x);return `<button data-act="pickday" data-id="${esc(id)}" data-d="${x}" class="${v?'got ':''}${x===d?'now':''}" aria-pressed="${x===d}" aria-label="${esc(dFull(x)+(v?', '+fm(v):', nothing logged'))}">${x===t?'Today':WD[pD(x).getDay()].slice(0,3)}<b class="m">${v?kfm(v):'–'}</b></button>`}).join('')}</div>`}`;
 }
 function saveDay(id,amt){
@@ -734,7 +735,7 @@ function vInsights(){
   <div class="duo" style="margin-top:6px"><div><span><i></i>Income</span><b>${mm(i)}</b><small>${pv.i?esc(chg(i,pv.i))+' '+mm(pv.i):''}</small></div><div><span><i class="o"></i>Spent</span><b>${mm(e)}</b><small>${pv.e?esc(chg(e,pv.e))+' '+mm(pv.e):''}</small></div></div>`,
   body:!l.length&&!vs.list.length?`<p class="empty" style="padding-top:40px">Nothing logged for ${esc(p.label)}. Go back to an earlier ${p.noun==='6 months'?'period':p.noun}, or tap + to add an entry.</p>`:`<div class="grid two"><div class="col">
   <section class="card"><h2>Income and spending</h2><div class="legend"><span><i style="--c:var(--inc)"></i>Income</span><span><i style="--c:var(--exp)"></i>Spent</span></div>${fig(210,'Income and spending, '+p.label,R==='m'?drawDays(bs,'var(--inc)','var(--exp)','var(--line)'):drawPairs(bs))}
-  <details><summary>Show the numbers</summary><table><tr><th>${R==='w'||R==='m'?'Day':'Month'}</th><th>In</th><th>Out</th><th>Left</th></tr>${bs.filter(b=>b.i||b.e).map(b=>`<tr><td>${esc(b.full)}</td><td class="m">${nf0.format(b.i)}</td><td class="m">${nf0.format(b.e)}</td><td class="m">${esc(fm(b.i-b.e).replace('MVR ',''))}</td></tr>`).join('')}</table></details></section>
+  <details><summary>Show the numbers</summary><table><tr><th>${R==='w'||R==='m'?'Day':'Month'}</th><th>In</th><th>Out</th><th>Left</th></tr>${bs.filter(b=>b.i||b.e).map(b=>`<tr><td>${esc(b.full)}</td><td class="m">${fm(b.i).replace('MVR ','')}</td><td class="m">${fm(b.e).replace('MVR ','')}</td><td class="m">${esc(fm(b.i-b.e).replace('MVR ',''))}</td></tr>`).join('')}</table></details></section>
   ${fd.length?`<section class="card"><h2>What stands out</h2><ul class="finds">${fd.map(x=>`<li>${x}</li>`).join('')}</ul></section>`:''}
   <section class="card"><h2>Spending as it adds up</h2><div class="legend"><span><i class="l" style="--c:var(--exp)"></i>This ${R==='6'?'period':p.noun}</span>${pr.length?`<span><i class="l" style="--c:color-mix(in srgb,var(--mute) 60%,var(--card))"></i>${R==='6'?'Period':p.noun[0].toUpperCase()+p.noun.slice(1)} before</span>`:''}</div>${fig(190,'Running total of spending, '+p.label,drawRun(cu,pr,Math.max(bs.length,qb.length),bs.map(b=>R==='m'?short(b.a):b.l),lim,['This '+(R==='6'?'period':p.noun),'Before']))}</section>
   <section class="card"><h2>Day by day</h2><div class="seg sm">${[['exp','Spent'],['inc','Income']].map(([k,n])=>`<button class="${DT===k?'on':''}" data-act="dt" data-k="${k}">${n}</button>`).join('')}</div>${cal}
@@ -751,18 +752,18 @@ const syncTxt={local:['','On this device'],wait:['','Connecting…'],on:['on','S
 const calm=matchMedia('(prefers-reduced-motion:reduce)'),ORDER=['home','activity','coffee','groceries','car','personal','income','insights'];
 const buzz=n=>{try{navigator.vibrate&&navigator.vibrate(n)}catch(e){}};
 let seen={},cnt=0;
-function countUp(el,from,to){const id=++cnt,m=el.querySelector('.m'),t0=performance.now();if(!m||calm.matches||from===to||document.hidden)return;
+function countUp(el,from,to){const id=++cnt,m=el.querySelector('.m'),t0=performance.now();if(!m||DEV.hide||calm.matches||from===to||document.hidden)return;
   const step=t=>{if(id!==cnt||!m.isConnected)return;const k=Math.min(1,(t-t0)/550),v=from+(to-from)*(1-(1-k)**3);m.textContent=fm(k<1?Math.round(v):to);if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step)}
 /* A small burst of coins, kept for a new best day. */
 function burst(el){if(calm.matches||!el?.animate)return;const b=el.getBoundingClientRect(),c=['#2f62d9','#e8602c','#f2b233','#8fb0ff'];
   for(let i=0;i<18;i++){const d=document.createElement('i'),a=Math.PI*(1+Math.random()),r=70+Math.random()*90;d.className='bit';d.style.cssText=`left:${b.left+b.width/2}px;top:${b.top+b.height/2}px;background:${c[i%4]}`;document.body.append(d);
     d.animate([{transform:'none',opacity:1},{transform:`translate(${Math.cos(a)*r}px,${Math.sin(a)*r}px) rotate(200deg)`,opacity:1,offset:.5},{transform:`translate(${Math.cos(a)*r*1.3}px,${Math.sin(a)*r+150}px) rotate(420deg)`,opacity:0}],{duration:1000,easing:'cubic-bezier(.2,.7,.4,1)'}).onfinish=()=>d.remove()}}
 function render(){
-  document.body.classList.toggle('hide',!!DEV.hide);$('#tip').style.display='none';
+  $('#tip').style.display='none';
   const h=location.hash.slice(1);view=['home','activity','income','insights',...Object.keys(TABS)].includes(h)?h:'home';figs=[];
   const v=(({home:vHome,activity:vActivity,income:vIncome,insights:vInsights})[view]||vTab)();
   const ae=document.activeElement,fid=ae?.dataset?.day&&ae.id;
-  $('#view').innerHTML=`<header class="band"><div class="bar0"><span class="brand">Monetra</span><span class="pill" id="sync"><i></i><span></span></span><button class="icon" data-act="hide" aria-label="Hide or show amounts" aria-pressed="${!!DEV.hide}">${ic('eye')}</button><button class="icon" data-act="settings" aria-label="Settings">${ic('gear')}</button></div>${v.band}</header><main class="app">${v.body}</main>`;
+  $('#view').innerHTML=`<header class="band"><div class="bar0"><span class="brand">Monetra</span><span class="pill" id="sync"><i></i><span></span></span><button class="icon" data-act="hide" aria-label="Hide or show amounts" aria-pressed="${!!DEV.hide}">${ic(DEV.hide?'eyeoff':'eye')}</button><button class="icon" data-act="settings" aria-label="Settings">${ic('gear')}</button></div>${v.band}</header><main class="app">${v.body}</main>`;
   const key=view+M+(view==='insights'?R+W0:''),big=$('#view .big'),now=big?+big.dataset.n:0,money=all().length+'|'+all().reduce((a,t)=>a+mvr(t),0),moved=key!==seen.key||money!==seen.money;
   if(seen.view!==view){const m=$('main.app');m.classList.add('enter');m.style.setProperty('--from',ORDER.indexOf(view)<ORDER.indexOf(seen.view)?-1:1)}
   $('#view').classList.toggle('moved',moved);if(big&&moved)countUp(big,seen.view===view?seen.big||0:0,now);
@@ -822,7 +823,7 @@ function past(){
 }
 const quick=()=>{const l=all().filter(t=>isInc(t)&&t.src===A.src&&t.cur===A.cur&&t.id!==A.id).slice(0,30),s=S.src[A.src],u=s&&s.exp&&(s.cur||'MVR')===A.cur?[+s.exp]:[];return[...new Set([...u,...l.map(t=>t.amt)])].slice(0,5)};
 function sugg(){
-  if(A.type==='inc'){const l=quick();return l.length?`<div class="chips">${l.map(v=>`<button class="chip ghost" data-act="qamt" data-k="${v}">${mm(v,A.cur)}</button>`).join('')}</div>`:''}
+  if(A.type==='inc'){const l=DEV.hide?[]:quick();return l.length?`<div class="chips">${l.map(v=>`<button class="chip ghost" data-act="qamt" data-k="${v}">${mm(v,A.cur)}</button>`).join('')}</div>`:''}
   const l=A.id?[]:past();return l.length?`<div class="chips">${l.map(t=>`<button class="chip ghost" data-act="again" data-id="${esc(t.id)}">${esc(t.name)}</button>`).join('')}</div>`:'';
 }
 const itemRow=(x,i)=>`<div class="item"><input class="in1" data-i="${i}" data-p="n" value="${esc(x.n)}" placeholder="Item" maxlength="50" aria-label="Item ${i+1} name"><input class="in1" data-i="${i}" data-p="a" value="${esc(x.a)}" placeholder="0" inputmode="decimal" aria-label="Item ${i+1} amount"><button class="x" data-act="idel" data-k="${i}" aria-label="Remove item">✕</button></div>`;
@@ -953,9 +954,9 @@ function page(p){
   ${grp('Month and display',[sel('startDay','Month starts on',sd(),[...Array(28)].map((_,i)=>[i+1,i===0?'The 1st':'The '+ord(i+1)]),'Match your payday if you like'),sel('weekStart','Week starts on',S.set.weekStart||0,[[0,'Sunday'],[1,'Monday'],[5,'Friday'],[6,'Saturday']]),sel('dev.theme','Appearance',DEV.theme||'',[['','Automatic'],['light','Light'],['dark','Dark']]),tog('dev.large','Larger text',DEV.large,'Makes everything easier to read'),tog('cents','Show cents (laari)',S.set.cents!==false),tog('showUsd','Show dollar amounts',S.set.showUsd!==false,'Next to rufiyaa totals'),fld('rate','Rufiyaa per US dollar',S.set.rate,'inputmode="decimal"')])}
   ${grp('Money',[go('accts','Accounts and balances',S.set.accts.length),go('cats','Categories',cats().filter(c=>!c.hidden).length),go('budgets','Budgets',S.set.budget?fm(S.set.budget):'Off'),go('bills','Recurring bills',bills().length||'None'),`<a class="li" href="#income" data-act="close"><span>Income sources</span><span class="v">${srcs().length} ›</span></a>`])}
   ${grp('New entries',[sel('defAcct','Default account',S.set.defAcct,[['','None'],...S.set.accts.map(a=>[a,a])]),sel('defCur','Default currency',S.set.defCur||'MVR',[['MVR','MVR'],['USD','USD']])])}
-  ${grp('Privacy',[tog('dev.hide','Hide amounts',DEV.hide,'Blur figures when others can see your screen'),go('pin','App lock',DEV.pin?'On':'Off')])}
+  ${grp('Privacy',[tog('dev.hide','Hide amounts',DEV.hide,'Show **** in place of figures'),go('pin','App lock',DEV.pin?'On':'Off')])}
   ${grp('Data',[`<div class="li"><span>Sync<small>${st==='local'?'Saved on this phone and works offline. Copy a backup now and then, and use it to move your data to a new phone.':'Saved to your Claude account, private to you, with a copy on this device for offline use.'}</small></span><span class="v">${esc($('#sync').lastChild.textContent)}</span></div>`,`<button class="li" data-act="csv"><span>Copy all entries as CSV<small>Paste into Excel or Google Sheets</small></span><span class="v" id="csvv">${all().length} ›</span></button>`,go('backup','Back up or restore'),go('wipe','Delete all data')])}
-  <div id="csvout"></div><p class="note" style="text-align:center;margin-top:18px">Monetra 2.3</p>`;
+  <div id="csvout"></div><p class="note" style="text-align:center;margin-top:18px">Monetra 2.4</p>`;
   if(p==='accts'){const bal=balances().b;return back('Accounts')+`<p class="note">Name each place you keep money and what was in it when you started. Balances add your income and take away spending logged to that account.</p>
   <div class="grp" id="acl" style="margin-top:12px">${S.set.accts.map(a=>accRow(a,(S.set.open||{})[a]||'')).join('')}</div>
   <button class="btn wide" data-act="accadd">Add an account</button><button class="save" data-act="accsave">Save accounts</button>
@@ -1115,7 +1116,7 @@ document.addEventListener('change',e=>{
   if(!k)return;
   if(k==='dev.large'){DEV.large=el.checked;saveDev();setSize();drawFigs();return}
   if(k==='dev.theme'){DEV.theme=el.value;saveDev();setTheme();return}
-  if(k==='dev.hide'){DEV.hide=el.checked;saveDev();render();return}
+  if(k==='dev.hide'){DEV.hide=el.checked;saveDev();render();setTimeout(()=>{if(sheet.classList.contains('open'))openSheet(page(P),true)},180);return}
   let v=el.type==='checkbox'?el.checked:el.value;
   if(k==='rate'){v=num(v);if(!(v>0)){el.value=S.set.rate;return}}
   if(k==='startDay'||k==='warn'||k==='weekStart')v=+v;
