@@ -36,6 +36,7 @@ body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webki
 input,textarea{-webkit-user-select:text;user-select:text}
 html{background:var(--bg)}
 #view{overflow-x:clip}
+s-tars{opacity:.75}tspan.stars{fill-opacity:.75}
 html.lockscroll{overflow:hidden}
 html.large #view,html.large .panel,html.large nav{zoom:1.14}
 html.large .panel{max-height:82dvh}
@@ -470,11 +471,16 @@ async function flush(){
 
 /* ---------- money ---------- */
 const nf0=new Intl.NumberFormat('en-US',{maximumFractionDigits:0}),nf2=new Intl.NumberFormat('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
-/* With amounts hidden, every figure on screen comes out as asterisks, always the same number so length gives nothing away. */
-const STARS='****';
-const fm=(v,cur='MVR')=>{if(DEV.hide)return(cur==='USD'?'$':'MVR ')+STARS;const a=Math.abs(v);const r=S.set.cents===false?Math.round(a):Math.round(a*100)/100;return(v<0&&r?'−':'')+(cur==='USD'?'$':'MVR ')+(r%1?nf2:nf0).format(r)};
+/* With amounts hidden, each digit comes out as an asterisk: 25,987.98 reads *****.** The invisible mark in front lets
+   the observer below find our asterisks, and only ours, to fade them. */
+const HM='\u2060',stars=t=>HM+t.replace(/,/g,'').replace(/\d/g,'*');
+new MutationObserver(()=>{if(!DEV.hide)return;const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT),l=[];while(w.nextNode())if(w.currentNode.data.includes(HM)&&!/^(SCRIPT|TEXTAREA)$/.test(w.currentNode.parentNode.nodeName))l.push(w.currentNode);
+  for(const n of l){const svg=n.parentNode.namespaceURI.endsWith('svg'),f=document.createDocumentFragment();
+    n.data.split(/(\u2060\*+(?:\.\*+)?)/).forEach(x=>{if(x[0]!==HM)return x&&f.append(x);const e=svg?document.createElementNS('http://www.w3.org/2000/svg','tspan'):document.createElement('s-tars');e.setAttribute('class','stars');e.textContent=x.slice(1);f.append(e)});n.replaceWith(f)}
+}).observe(document.body,{childList:true,subtree:true,characterData:true});
+const fm=(v,cur='MVR')=>{const a=Math.abs(v);const r=S.set.cents===false?Math.round(a):Math.round(a*100)/100;const c=cur==='USD'?'$':'MVR ',n=(r%1?nf2:nf0).format(r);return DEV.hide?c+stars(n):(v<0&&r?'−':'')+c+n};
 const mm=(v,cur)=>`<span class="m">${esc(fm(v,cur))}</span>`;
-const kfm=v=>{if(DEV.hide)return STARS;const a=Math.abs(v);return a<1000?nf0.format(a):a<1e6?(Math.round(a/100)/10)+'k':(Math.round(a/1e5)/10)+'M'};
+const kfm=v=>{const a=Math.abs(v),n=a<1000?nf0.format(a):a<1e6?(Math.round(a/100)/10)+'k':(Math.round(a/1e5)/10)+'M';return DEV.hide?stars(n):n};
 const usd=v=>S.set.showUsd===false?'':'≈ '+fm(v/(S.set.rate||15.42),'USD');
 const mvr=t=>t.cur==='USD'?t.amt*(t.rate||S.set.rate):t.amt;
 const isInc=t=>t.type==='inc';
@@ -954,9 +960,9 @@ function page(p){
   ${grp('Month and display',[sel('startDay','Month starts on',sd(),[...Array(28)].map((_,i)=>[i+1,i===0?'The 1st':'The '+ord(i+1)]),'Match your payday if you like'),sel('weekStart','Week starts on',S.set.weekStart||0,[[0,'Sunday'],[1,'Monday'],[5,'Friday'],[6,'Saturday']]),sel('dev.theme','Appearance',DEV.theme||'',[['','Automatic'],['light','Light'],['dark','Dark']]),tog('dev.large','Larger text',DEV.large,'Makes everything easier to read'),tog('cents','Show cents (laari)',S.set.cents!==false),tog('showUsd','Show dollar amounts',S.set.showUsd!==false,'Next to rufiyaa totals'),fld('rate','Rufiyaa per US dollar',S.set.rate,'inputmode="decimal"')])}
   ${grp('Money',[go('accts','Accounts and balances',S.set.accts.length),go('cats','Categories',cats().filter(c=>!c.hidden).length),go('budgets','Budgets',S.set.budget?fm(S.set.budget):'Off'),go('bills','Recurring bills',bills().length||'None'),`<a class="li" href="#income" data-act="close"><span>Income sources</span><span class="v">${srcs().length} ›</span></a>`])}
   ${grp('New entries',[sel('defAcct','Default account',S.set.defAcct,[['','None'],...S.set.accts.map(a=>[a,a])]),sel('defCur','Default currency',S.set.defCur||'MVR',[['MVR','MVR'],['USD','USD']])])}
-  ${grp('Privacy',[tog('dev.hide','Hide amounts',DEV.hide,'Show **** in place of figures'),go('pin','App lock',DEV.pin?'On':'Off')])}
+  ${grp('Privacy',[tog('dev.hide','Hide amounts',DEV.hide,'Show * in place of each digit'),go('pin','App lock',DEV.pin?'On':'Off')])}
   ${grp('Data',[`<div class="li"><span>Sync<small>${st==='local'?'Saved on this phone and works offline. Copy a backup now and then, and use it to move your data to a new phone.':'Saved to your Claude account, private to you, with a copy on this device for offline use.'}</small></span><span class="v">${esc($('#sync').lastChild.textContent)}</span></div>`,`<button class="li" data-act="csv"><span>Copy all entries as CSV<small>Paste into Excel or Google Sheets</small></span><span class="v" id="csvv">${all().length} ›</span></button>`,go('backup','Back up or restore'),go('wipe','Delete all data')])}
-  <div id="csvout"></div><p class="note" style="text-align:center;margin-top:18px">Monetra 2.4</p>`;
+  <div id="csvout"></div><p class="note" style="text-align:center;margin-top:18px">Monetra 2.5</p>`;
   if(p==='accts'){const bal=balances().b;return back('Accounts')+`<p class="note">Name each place you keep money and what was in it when you started. Balances add your income and take away spending logged to that account.</p>
   <div class="grp" id="acl" style="margin-top:12px">${S.set.accts.map(a=>accRow(a,(S.set.open||{})[a]||'')).join('')}</div>
   <button class="btn wide" data-act="accadd">Add an account</button><button class="save" data-act="accsave">Save accounts</button>
