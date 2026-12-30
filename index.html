@@ -36,6 +36,17 @@ body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webki
 input,textarea{-webkit-user-select:text;user-select:text}
 html{background:var(--bg)}
 #view{overflow-x:clip}
+/* slips and bills */
+.pickf{position:relative;overflow:hidden;cursor:pointer}.pickf input{position:absolute;inset:0;opacity:0;width:100%;height:100%;font-size:0;cursor:pointer}
+.pickf:focus-within{outline:2px solid var(--blue,#2b59c8);outline-offset:2px}
+.thumb{flex:none;width:52px;height:52px;border-radius:12px;overflow:hidden;background:var(--pale);display:grid;place-items:center;box-shadow:inset 0 0 0 1px var(--line);font-size:12px;font-weight:700;color:var(--mute)}
+.thumb img{width:100%;height:100%;object-fit:cover}
+.slips{align-items:center}.row .t b svg.i{width:14px;height:14px;margin-inline-start:6px;vertical-align:-2px;color:var(--mute)}
+#fv{position:fixed;inset:0;z-index:18;background:#0b1020;color:#fff;display:none;flex-direction:column}#fv.on{display:flex}
+#fv .fvh{display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 12px 8px 16px}#fv .fvh b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+#fv .fvb{flex:1;min-height:0;overflow:auto;display:grid;overscroll-behavior:contain}#fv .fvb>*{margin:auto}#fv img{max-width:100%;max-height:100%;cursor:zoom-in}#fv .z img{max-width:none;max-height:none;width:240%;cursor:zoom-out}
+#fv iframe{width:100%;height:100%;border:0;background:#fff}#fv p{padding:24px;text-align:center;max-width:36ch;line-height:1.5}
+#fv .fvf{display:flex;gap:8px;padding:10px 16px calc(12px + env(safe-area-inset-bottom))}#fv .fvf .btn{flex:1;background:#232c47;color:#fff}#fv .fvf .danger{color:#ff9d9d}
 s-tars{opacity:.75}tspan.stars{fill-opacity:.75}
 html.lockscroll{overflow:hidden}
 html.large #view,html.large .panel,html.large nav{zoom:1.14}
@@ -342,6 +353,7 @@ select.li-in{text-align:start}
 <a href="#insights" data-v="insights"><svg class="i" viewBox="0 0 24 24"><path d="M5 20V10M11 20V4M17 20v-7M2 20h20"/></svg>Analytics</a>
 </div></nav>
 <div class="sheet" id="sheet"><div class="panel" id="panel" role="dialog" aria-modal="true"></div></div>
+<div id="fv" role="dialog" aria-modal="true" aria-label="Slip or bill"></div>
 <div id="lock" role="dialog" aria-label="App locked"></div>
 <div id="tip"></div>
 <div class="toast" id="toast" role="status"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 13 4.5 4.5L19 7"/></svg><span id="tmsg"></span><button id="tundo">Undo</button></div>
@@ -370,7 +382,7 @@ const dayDiff=(a,b)=>Math.round((pD(b)-pD(a))/864e5);
 const plural=(n,w)=>n+' '+w+(n===1?'':'s');
 
 /* ---------- icons, categories, kinds of income ---------- */
-const IC={food:'M7 3v7a2 2 0 0 0 4 0V3M9 12v9M17 21V3c-2 1-3 4-3 7h3',groc:'M4 10h16l-2 10H6zM8 10l3-6M16 10l-3-6',cafe:'M5 8h11v6a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5zM16 10h2a2 2 0 0 1 0 5h-2M8 3v2M12 3v2',
+const IC={clip:'M20 11.5 12 19.5a5 5 0 0 1-7-7l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7L9.7 17.2a1.7 1.7 0 0 1-2.4-2.4l7.7-7.7',food:'M7 3v7a2 2 0 0 0 4 0V3M9 12v9M17 21V3c-2 1-3 4-3 7h3',groc:'M4 10h16l-2 10H6zM8 10l3-6M16 10l-3-6',cafe:'M5 8h11v6a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5zM16 10h2a2 2 0 0 1 0 5h-2M8 3v2M12 3v2',
 trans:'M7 4h10a2 2 0 0 1 2 2v11H5V6a2 2 0 0 1 2-2zM5 12h14M8 20v-3M16 20v-3',fuel:'M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z',rent:'M3 11l9-7 9 7M5 10v10h14V10M10 20v-6h4v6',
 home:'M15 4a5 5 0 0 0-5 6l-6 6a2.1 2.1 0 0 0 3 3l6-6a5 5 0 0 0 7-5l-3 2-3-1-1-3z',bills:'M13 3 5 14h6l-1 7 8-11h-6z',phone:'M9 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM11 18h2',
 sub:'M20 11a8 8 0 0 0-14-4L4 9M4 4v5h5M4 13a8 8 0 0 0 14 4l2-2M20 20v-5h-5',shop:'M6 8h12l1 12H5zM9 8V7a3 3 0 0 1 6 0v1',health:'M12 20S4 15 4 9a4 4 0 0 1 8-1.5A4 4 0 0 1 20 9c0 6-8 11-8 11z',
@@ -535,8 +547,71 @@ const items=t=>Array.isArray(t.items)?t.items:[];
 const txText=t=>{const k=txLook(t);return[k.n,k.cn,t.note,t.acct,t.payee,...(t.tags||[]),...items(t).map(i=>i.n)].filter(Boolean).join(' ').toLowerCase()};
 function txRow(t){
   const k=txLook(t),n=items(t).length,sub=[k.cn!==k.n?k.cn:'',t.payee,n?plural(n,'item'):'',t.note,...(t.tags||[]).map(x=>'#'+x),t.acct].filter(Boolean).join(', ');
-  return `<button class="row" data-act="edit" data-id="${esc(t.id)}">${k.d}<span class="t"><b>${esc(k.n)}</b><small>${esc(sub||dLabel(t.date))}</small></span><span class="a m">${isInc(t)?'<span class="plus">+':'<span>−'}${esc(fm(t.amt,t.cur))}</span>${t.cur==='USD'?`<small>${esc(fm(mvr(t)))}</small>`:''}</span></button>`;
+  return `<button class="row" data-act="edit" data-id="${esc(t.id)}">${k.d}<span class="t"><b>${esc(k.n)}${slips(t).length?ic('clip'):''}</b><small>${esc(sub||dLabel(t.date))}</small></span><span class="a m">${isInc(t)?'<span class="plus">+':'<span>−'}${esc(fm(t.amt,t.cur))}</span>${t.cur==='USD'?`<small>${esc(fm(mvr(t)))}</small>`:''}</span></button>`;
 }
+
+/* ---------- slips and bills ----------
+   The pictures and PDFs live in this device's own file store (IndexedDB), which has far more room than the entries' store.
+   An entry only carries a short list: files:[{id,n,t,s}]. */
+const slips=t=>Array.isArray(t?.files)?t.files.filter(f=>f&&typeof f.id==='string'):[];
+const fType=/^(image\/(jpeg|png|webp|gif|avif|bmp)|application\/pdf)$/,isPdf=f=>f.t==='application/pdf',MAXF=6;
+let fdbP=null,fUrl={},picking=false;
+const fdb=()=>fdbP||(fdbP=new Promise((ok,no)=>{const q=indexedDB.open('monetra-files',1);q.onupgradeneeded=()=>q.result.createObjectStore('f',{keyPath:'id'});q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)}).catch(e=>{fdbP=null;throw e}));
+const fdo=async(mode,fn)=>{const d=await fdb();return new Promise((ok,no)=>{const t=d.transaction('f',mode),q=fn(t.objectStore('f'));t.oncomplete=()=>ok(q&&q.result);t.onerror=t.onabort=()=>no(t.error)})};
+const fGet=id=>fdo('readonly',o=>o.get(id)).then(x=>x?.blob||null,()=>null);
+const fLink=async id=>fUrl[id]||(b=>b?fUrl[id]=URL.createObjectURL(b):'')(await fGet(id));
+/* Big photos are redrawn smaller, but kept sharp enough to read. PDFs and small pictures stay as they are. */
+async function fPrep(f){
+  const pdf=f.type==='application/pdf'||/\.pdf$/i.test(f.name);
+  if(pdf){if(f.size>10e6)throw'That PDF is over 10 MB. Try a smaller one.';return new Blob([f],{type:'application/pdf'})}
+  let m;try{m=await createImageBitmap(f)}catch(e){throw'Monetra can add photos, screenshots and PDFs. That file is something else.'}
+  const k=Math.min(1,Math.sqrt(4e6/(m.width*m.height)));if(k===1&&f.size<4e5&&fType.test(f.type)){m.close();return f}
+  const c=document.createElement('canvas');c.width=Math.max(1,Math.round(m.width*k));c.height=Math.max(1,Math.round(m.height*k));const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(m,0,0,c.width,c.height);m.close();
+  const b=await new Promise(ok=>c.toBlob(ok,'image/jpeg',.84));if(!b)throw'That picture could not be read.';return b}
+/* Stores the picked files and gives back their short descriptions. */
+async function fAdd(list,have){
+  const out=[];for(const f of list){
+    if(have+out.length>=MAXF){toast('Up to '+MAXF+' files for one entry');break}
+    try{const blob=await fPrep(f),id=newId('f_');await fdo('readwrite',o=>o.put({id,blob,ts:Date.now()}));out.push({id,n:String(f.name||'Slip').slice(0,80),t:blob.type,s:blob.size})}
+    catch(e){toast(typeof e==='string'?e:e?.name==='QuotaExceededError'?'There is no room left on this device for that file':'That file could not be saved here')}}
+  if(out.length)navigator.storage?.persist?.().catch(()=>{});return out}
+/* Files nobody points to any more go, after the Undo has passed. */
+const fSweep=ids=>{ids=[...ids];if(ids.length)setTimeout(()=>{const used=new Set([...Object.values(S.tx),...(A?[A]:[])].flatMap(slips).map(f=>f.id));for(const id of ids)if(!used.has(id)){fdo('readwrite',o=>o.delete(id)).catch(()=>{});if(fUrl[id]){URL.revokeObjectURL(fUrl[id]);delete fUrl[id]}}},8000)};
+const pickF=(attr,h,cls)=>`<label class="${cls} pickf">${h}<input type="file" ${attr} accept="image/*,application/pdf" multiple aria-label="Attach a slip or bill"></label>`;
+const thumb=f=>`<button class="thumb" data-act="fview" data-k="${esc(f.id)}" data-pic="${isPdf(f)?'':esc(f.id)}" aria-label="Open ${esc(f.n)}">${isPdf(f)?'PDF':''}</button>`;
+const fThumbs=()=>{for(const b of $$('[data-pic]')){const id=b.dataset.pic;if(id)fLink(id).then(u=>{if(u&&b.isConnected)b.innerHTML=`<img src="${u}" alt="">`;else if(!u)b.textContent='?'})}};
+let FV=null;
+async function fView(id){
+  const f=[...(A?[A]:[]),...Object.values(S.tx)].flatMap(slips).find(x=>x.id===id);if(!f)return;
+  const b=await fGet(id),u=b&&await fLink(id),v=$('#fv'),own=A&&slips(A).some(x=>x.id===id);
+  const share=b&&navigator.canShare?.({files:[new File([b],fName(f),{type:f.t})]});
+  if(!FV&&APP)history.pushState({fv:1},'');FV={f,b};
+  v.innerHTML=`<div class="fvh"><b>${esc(f.n)}</b><button class="icon" data-fv="close" aria-label="Close">✕</button></div><div class="fvb">${!b?'<p>This file is not on this device. It stays on the phone it was added on, unless you bring it over with a backup file.</p>':!isPdf(f)?`<img src="${u}" alt="${esc(f.n)}" data-fv="zoom">`:navigator.pdfViewerEnabled?`<iframe src="${u}" title="${esc(f.n)}"></iframe>`:'<p>Save this PDF to open it in your phone’s PDF app.</p>'}</div>
+  <div class="fvf">${own?'<button class="btn danger" data-fv="del">Remove</button>':''}${share?'<button class="btn" data-fv="share">Share</button>':''}${b?'<button class="btn" data-fv="save">Save to device</button>':''}</div>`;
+  v.classList.add('on');v.querySelector('[data-fv=close]').focus()}
+const fName=f=>{const e=isPdf(f)?'pdf':(f.t.split('/')[1]||'jpg').replace('jpeg','jpg');return f.n.replace(/\.[a-z0-9]{2,5}$/i,'').replace(/[\\/:*?"<>|]/g,' ')+'.'+e};
+function fClose(back){if(!FV)return;FV=null;const v=$('#fv');v.classList.remove('on');v.innerHTML='';if(APP&&!back){skip++;history.back()}}
+const saveAs=(b,n)=>{const a=document.createElement('a'),u=URL.createObjectURL(b);a.href=u;a.download=n;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)};
+$('#fv').addEventListener('click',e=>{const t=e.target.closest('[data-fv]');if(!t||!FV)return;const {f,b}=FV;
+  if(t.dataset.fv==='zoom'){const w=t.parentNode,q=t.getBoundingClientRect(),x=(e.clientX-q.left)/q.width,y=(e.clientY-q.top)/q.height,on=w.classList.toggle('z');if(on){w.scrollLeft=x*t.offsetWidth-w.clientWidth/2;w.scrollTop=y*t.offsetHeight-w.clientHeight/2}}
+  else if(t.dataset.fv==='share')navigator.share({files:[new File([b],fName(f),{type:f.t})]}).catch(()=>{});
+  else if(t.dataset.fv==='save')saveAs(b,fName(f));
+  else if(t.dataset.fv==='del'){A.files=slips(A).filter(x=>x.id!==f.id);fClose();drawAdd(true);toast('Removed. Save to keep the change.')}
+  else fClose()});
+/* The whole of Monetra in one file, slips included. */
+async function fullBackup(){
+  const parts=[JSON.stringify({app:'monetra',v:1,at:todayStr(),tx:S.tx,src:S.src,bill:S.bill,set:S.set}).slice(0,-1),',"files":{'];let n=0;
+  for(const f of Object.values(S.tx).flatMap(slips)){const b=await fGet(f.id);if(!b)continue;const d=await new Promise((ok,no)=>{const x=new FileReader();x.onload=()=>ok(x.result);x.onerror=()=>no(x.error);x.readAsDataURL(b)});parts.push((n++?',':'')+JSON.stringify(f.id)+':'+JSON.stringify(d))}
+  saveAs(new Blob([...parts,'}}'],{type:'application/json'}),'monetra-backup-'+todayStr()+'.json');toast('Backup saved'+(n?' with '+plural(n,'slip'):''))}
+async function restore(text){
+  const bad=()=>{const m=$('#bkmsg');if(m)m.textContent='That doesn’t look like a Monetra backup.'};
+  let j;try{j=JSON.parse(text)}catch(err){return bad()}
+  if(!j||j.app!=='monetra')return bad();
+  let n=0,lost=0;const ok=o=>o&&typeof o==='object';
+  if(ok(j.files))for(const [id,d] of Object.entries(j.files)){const m=/^data:([a-z]+\/[a-z0-9.+-]+);base64,([A-Za-z0-9+/=]*)$/.exec(d);if(!id.startsWith('f_')||!m||!fType.test(m[1]))continue;try{await fdo('readwrite',o=>o.put({id,blob:new Blob([unb64(m[2])],{type:m[1]}),ts:Date.now()}))}catch(e){lost++}}
+  for(const [box,p] of [[j.tx,'t_'],[j.src,'s_'],[j.bill,'b_']])if(ok(box))for(const [i,v] of Object.entries(box))if(i.startsWith(p)&&ok(v)){const c={...v};delete c.id;if(p==='t_'&&!(typeof c.amt==='number'&&typeof c.date==='string'))continue;write(i,c,true);n++}
+  if(ok(j.set)){const c={...j.set};delete c.id;write('settings',{...DEF,...c},true)}
+  saveLocal();flush();shut();render();toast('Restored '+n+' items'+(lost?', but '+plural(lost,'slip')+' did not fit':''))}
 
 /* ---------- charts ---------- */
 let figs=[],tips=[],ro=null;
@@ -645,6 +720,7 @@ const tabCard=l=>`<section class="trio" aria-label="Spending tabs">${Object.entr
 function vHome(){
   const p=span('m'),l=inMonth(M),{i,e}=sum(l),net=i-e,b=+S.set.budget||0,cm=M===curM(),t=todayStr(),w=(+S.set.warn||80)/100,vs=versus(p),pv=sum(vs.list),bs=buckets(p);
   const td=sum(inRange(t,dAdd(t,1))),left=dayDiff(t,p.b),gone=dayDiff(p.a,t)+1,len=dayDiff(p.a,p.b);
+  const paid=bills().map(s=>({s,t:inMonth(M).find(t=>!isInc(t)&&t.bill===s.id)})).filter(o=>o.t);
   const soon=[...srcs().map(s=>({s,x:srcStatus(s,M),k:'src'})),...bills().map(s=>({s,x:billStatus(s,M),k:'bill'}))].filter(o=>!o.x.done&&o.x.due).sort((a,b)=>a.x.due.localeCompare(b.x.due));
   const cr=group(l.filter(x=>!isInc(x)),x=>x.cat),big=l.filter(x=>!isInc(x)).sort((a,b)=>mvr(b)-mvr(a))[0],bal=balances(),showBal=Object.values(S.set.open||{}).some(v=>+v)||all().some(x=>x.acct);
   const pm=(vs.run?' same days in ':' ')+mShort(mAdd(M,-1));
@@ -658,6 +734,7 @@ function vHome(){
   ${!l.length?'':fig(150,'Income above the line and spending below it for each day of '+mLabel(M),drawDays(bs,'#fff','#ffb08f','rgba(255,255,255,.4)'))}</div>`,
   body:`<div class="grid ${cm&&dailies().length?'top':''}">${cm?dailyCard():''}<section class="tiles" aria-label="Key figures">${tiles}</section>${tabCard(l)}</div>
   <div class="grid two"><div class="col">
+  ${paid.length?`<section class="card"><h2>Bills paid</h2>${paid.map(({s,t})=>`<div class="row">${catDot(catOf(s.cat))}<span class="t"><b>${esc(s.name)}</b><small>${mm(t.amt,t.cur)}, ${esc(dLabel(t.date))}</small></span>${slips(t).length?`<button class="btn" data-act="fview" data-k="${esc(slips(t)[0].id)}">${ic('clip')}View slip</button>`:pickF(`data-slip="${esc(t.id)}"`,ic('clip')+'Add slip','btn')}</div>`).join('')}</section>`:''}
   ${soon.length||!srcs().length?`<section class="card"><h2>Coming up <a href="#income">Income sources</a></h2>${srcs().length?'':`<p class="note">Add how you earn: daily work, a salary, rent or a business. Then each payment takes two taps to log.</p><button class="btn wide" data-act="newsrc">Add an income source</button>`}${soon.map(({s,x,k})=>`<div class="row">${k==='src'?srcDot(s):catDot(catOf(s.cat))}<span class="t"><b>${esc(s.name)}</b><small class="${x.cls}">${esc(x.st)}${x.exp?', '+mm(k==='src'?s.exp:s.amt,s.cur):''}</small></span><button class="btn" data-act="${k==='src'?'logsrc':'logbill'}" data-id="${esc(s.id)}">${k==='src'?'Received':'Pay'}</button></div>`).join('')}</section>`:''}
   <section class="card"><h2>Latest entries <a href="#activity">See all</a></h2><div class="rows">${l.length?l.slice(0,6).map(txRow).join(''):`<div class="blank">${ic('coin')}Nothing yet for ${esc(mName(M))}. Tap + to add your first entry.</div>`}</div></section>
   </div><div class="col">
@@ -674,13 +751,13 @@ function vActivity(){
   let list=q?all():inMonth(M);
   if(F.t==='inc')list=list.filter(isInc);
   if(F.t==='exp')list=list.filter(t=>!isInc(t)&&!TABOF[t.cat]);
-  if(F.c)list=list.filter(t=>!isInc(t)&&t.cat===F.c||isInc(t)&&t.src===F.c);
+  if(F.c==='_slip')list=list.filter(t=>slips(t).length);else if(F.c)list=list.filter(t=>!isInc(t)&&t.cat===F.c||isInc(t)&&t.src===F.c);
   if(F.a)list=list.filter(t=>t.acct===F.a);
   if(q)list=list.filter(t=>txText(t).includes(q));
   const s=sum(list),op=(v,n,c)=>`<option value="${esc(v)}" ${v===c?'selected':''}>${esc(n)}</option>`,cl=cats().filter(c=>F.t!=='exp'||!TABOF[c.k]);
   return{band:`<h1>Activity</h1>${strip()}${q?`<p class="hs">Matches from every month</p>`:monthNav()}<div class="duo">${F.t==='exp'?'':`<div><span><i></i>Income</span><b>${mm(s.i)}</b></div>`}${F.t==='inc'?'':`<div><span><i class="o"></i>${F.t==='exp'?'Expenses':'Spent'}</span><b>${mm(s.e)}</b>${F.t==='exp'?'<small>Without coffee, groceries, car and personal</small>':''}</div>`}</div>`,
   body:`<div class="tools"><input class="search" id="q" type="search" placeholder="Search names, places, tags, notes" value="${esc(F.q)}" aria-label="Search">
-  <select class="pick" id="fc" aria-label="Category or source">${op('','All categories',F.c)}${F.t==='inc'?'':`<optgroup label="Spending">${cl.map(c=>op(c.k,c.n,F.c)).join('')}</optgroup>`}${F.t==='exp'?'':`<optgroup label="Income">${srcs().map(x=>op(x.id,x.name,F.c)).join('')}</optgroup>`}</select>
+  <select class="pick" id="fc" aria-label="Category or source">${op('','All categories',F.c)}${op('_slip','With a slip or bill',F.c)}${F.t==='inc'?'':`<optgroup label="Spending">${cl.map(c=>op(c.k,c.n,F.c)).join('')}</optgroup>`}${F.t==='exp'?'':`<optgroup label="Income">${srcs().map(x=>op(x.id,x.name,F.c)).join('')}</optgroup>`}</select>
   <select class="pick" id="fa" aria-label="Account">${op('','All accounts',F.a)}${S.set.accts.map(a=>op(a,a,F.a)).join('')}</select></div>
   ${list.length?dayList(list,q,true):`<p class="empty">${q||F.c||F.a||F.t!=='all'?'Nothing matches. Try a different search or filter.':'Nothing logged in '+esc(mLabel(M))+' yet.'}</p>`}`};
 }
@@ -787,11 +864,11 @@ function showTip(r){const t=$('#tip');if(!r){t.style.display='none';return}
 
 /* ---------- sheets ---------- */
 const sheet=$('#sheet'),panel=$('#panel');
-const openSheet=(h,keep)=>{const y=panel.scrollTop,was=sheet.classList.contains('open');panel.innerHTML=h;sheet.classList.add('open');if(!was){sheet.classList.add('in');panel.style.transform='';document.documentElement.classList.add('lockscroll');if(APP){history.pushState({sheet:1},'');inHist=true}}panel.scrollTop=keep?y:0};
+const openSheet=(h,keep)=>{const y=panel.scrollTop,was=sheet.classList.contains('open');panel.innerHTML=h;sheet.classList.add('open');if(!was){sheet.classList.add('in');panel.style.transform='';document.documentElement.classList.add('lockscroll');if(APP){history.pushState({sheet:1},'');inHist=true}}panel.scrollTop=keep?y:0;fThumbs()};
 const APP=!window.claude;let inHist=false,skip=0;
 /* In the installed app the phone's back button closes a sheet instead of leaving the screen. */
-addEventListener('popstate',()=>{if(skip){skip--;return}if(sheet.classList.contains('open')){inHist=false;shut();render()}});
-const shut=nav=>{const h=inHist;inHist=false;sheet.classList.remove('open','in');document.documentElement.classList.remove('lockscroll');panel.innerHTML='';if(h&&nav!=='link'){skip++;history.back()}A=null;N=null;WK=null};
+addEventListener('popstate',()=>{if(skip){skip--;return}if(FV){fClose(true);return}if(sheet.classList.contains('open')){inHist=false;shut();render()}});
+const shut=nav=>{const h=inHist;inHist=false;sheet.classList.remove('open','in');document.documentElement.classList.remove('lockscroll');panel.innerHTML='';if(h&&nav!=='link'){skip++;history.back()}if(A)fSweep(A.fx);A=null;N=null;WK=null};
 const closeSheet=()=>{shut();render()};
 let drag=null;
 panel.addEventListener('touchstart',e=>{const y=e.touches[0].clientY;drag=e.touches.length===1&&panel.scrollTop<=0&&(e.target.closest('.ph')||y-panel.getBoundingClientRect().top<28)&&!e.target.closest('input')?{y,t:Date.now(),d:0}:null},{passive:true});
@@ -810,9 +887,9 @@ let A=null,N=null,WK=null;
 /* Adding or changing an entry. A holds everything typed so far. */
 function addSheet(o={}){
   const t=o.id?S.tx[o.id]:null,da=S.set.accts.includes(S.set.defAcct)?S.set.defAcct:'';
-  A=t?{id:t.id,type:t.type,amt:String(t.amt),cur:t.cur||'MVR',cat:t.cat||'',src:t.src||'',bill:t.bill||'',acct:t.acct||'',date:t.date,name:t.name||'',payee:t.payee||'',tags:(t.tags||[]).join(', '),note:t.note||'',items:items(t).map(i=>({n:i.n,a:String(i.a||'')})),rep:false}
-    :{id:null,type:o.type||'exp',amt:o.amt||'',cur:o.cur||S.set.defCur||'MVR',cat:o.cat||'',src:o.src||'',bill:o.bill||'',acct:o.acct??da,date:o.date||'',name:o.name||'',payee:o.payee||'',tags:'',note:'',items:[],rep:false};
-  A.fresh=!!A.amt;A.more=!!t&&!!(A.payee||A.tags||A.note||A.items.length);A.all=false;
+  A=t?{id:t.id,type:t.type,amt:String(t.amt),cur:t.cur||'MVR',cat:t.cat||'',src:t.src||'',bill:t.bill||'',acct:t.acct||'',date:t.date,name:t.name||'',payee:t.payee||'',tags:(t.tags||[]).join(', '),note:t.note||'',items:items(t).map(i=>({n:i.n,a:String(i.a||'')})),rep:false,files:slips(t)}
+    :{id:null,type:o.type||'exp',amt:o.amt||'',cur:o.cur||S.set.defCur||'MVR',cat:o.cat||'',src:o.src||'',bill:o.bill||'',acct:o.acct??da,date:o.date||'',name:o.name||'',payee:o.payee||'',tags:'',note:'',items:[],rep:false,files:[]};
+  A.fx=new Set(A.files.map(f=>f.id));A.fresh=!!A.amt;A.more=!!t&&!!(A.payee||A.tags||A.note||A.items.length);A.all=false;
   if(!t&&A.type==='inc'&&!A.src&&srcs().length===1)A.src=srcs()[0].id;
   drawAdd();
 }
@@ -841,6 +918,7 @@ function drawAdd(keep){
   const tc=topCats(),more=cats().filter(c=>!c.hidden).length>tc.length;
   const chips=ex?tc.map(c=>chip(A.cat===c.k,'pick',c.k,(IC[c.k]?ic(c.k):`<i style="background:${esc(c.c)}"></i>`)+esc(c.n))).join('')+(more?`<button class="chip ghost" data-act="allcats">More</button>`:'')
     :[...srcs().map(s=>[s.id,s.name,kindOf(s).i]),['other','Other income','other']].map(([k,n,i])=>chip(A.src===k,'pick',k,ic(i)+esc(n))).join('');
+  const att=A.files.map(thumb).join('')+(A.files.length<MAXF?pickF('id="afile"',ic('clip')+(A.files.length?'Add another':ex?'Attach slip or bill':'Attach slip'),'chip ghost'):'');
   const names=[...new Set(all().filter(x=>isInc(x)!==ex).map(x=>x.payee).filter(Boolean))].slice(0,40);
   openSheet(`<div class="ph"><div class="seg">${[['exp','Expense'],['inc','Income']].map(([k,n])=>`<button class="${A.type===k?'on':''}" data-act="atype" data-k="${k}">${n}</button>`).join('')}</div>${X}</div>
   ${bl&&ex?`<p class="note" style="text-align:center;margin:0">Paying ${esc(bl.name)}</p>`:''}
@@ -853,8 +931,9 @@ function drawAdd(keep){
   <label class="f">Note<input id="anote" data-a="note" value="${esc(A.note)}" placeholder="Anything to remember" maxlength="160"></label>
   ${ex?`<div class="f">Items on the receipt<div id="aitems">${A.items.map(itemRow).join('')}</div><button class="btn wide" style="margin-top:6px" data-act="iadd">Add an item</button></div>
   ${A.id||A.bill?'':`<label class="li" style="padding-inline:2px"><span>Repeats every month<small>Adds it to your recurring bills</small></span><input type="checkbox" class="sw" id="arep" ${A.rep?'checked':''}></label>`}`:''}
+  <div class="chips slips wrap">${att}</div>
   <button class="btn wide" data-act="more">Back to keypad</button>`
-  :`<button class="chip ghost" style="margin-top:4px" data-act="more">${A.payee?(ex?'Paid to ':'From ')+esc(A.payee)+', change or add details':ex?'Add details: paid to, items, tags, note':'Add details: received from, tags, note'}</button><div class="keys">${['1','2','3','4','5','6','7','8','9','.','0','del'].map(k=>`<button class="key" data-act="key" data-k="${k}" aria-label="${k==='del'?'Delete digit':k}">${k==='del'?DEL:k}</button>`).join('')}</div>`}
+  :`<div class="chips slips">${att}<button class="chip ghost" data-act="more">${A.payee?(ex?'Paid to ':'From ')+esc(A.payee):'More details'}</button></div><div class="keys">${['1','2','3','4','5','6','7','8','9','.','0','del'].map(k=>`<button class="key" data-act="key" data-k="${k}" aria-label="${k==='del'?'Delete digit':k}">${k==='del'?DEL:k}</button>`).join('')}</div>`}
   <div class="foot">${A.id?`<button class="btn danger" data-act="adel">Delete</button>`:`<button class="btn" data-act="asave" data-k="again">Save, add more</button>`}<button class="save" id="asave" data-act="asave">${A.id?'Save changes':'Save'}</button></div>`,keep);
   updAmt();
 }
@@ -884,14 +963,14 @@ function saveTx(again){
   put('items',ex?A.items.filter(x=>x.n.trim()||num(x.a)).map(x=>({n:x.n.trim()||'Item',a:num(x.a)})):[]);
   put('cat',ex?A.cat:'');put('src',ex?'':A.src);
   if(ex&&A.rep&&!A.bill&&!A.id){const bid=newId('b_');write(bid,{name:A.name.trim()||catOf(A.cat).n,cat:A.cat,amt:n,cur:A.cur,day:+d.slice(8),acct:A.acct,gone:false},true);A.bill=bid}
-  put('bill',ex?A.bill:'');
+  put('bill',ex?A.bill:'');put('files',A.files);
   put('rate',A.cur==='USD'?(old&&old.cur==='USD'&&old.rate?old.rate:S.set.rate):0);
   /* Giving an account to an entry from before the balances were set: that money is in the balance already, so keep it still. */
   if(old&&!S.set.accts.includes(old.acct)&&S.set.accts.includes(b.acct)&&(old.ts||0)<=(S.set.balAt||0)){const o=S.set.open||{},v=mvr(b)*(ex?1:-1);setSet({open:{...o,[b.acct]:Math.round(((+o[b.acct]||0)+v)*100)/100}})}
   const keep={type:A.type,cur:A.cur,acct:A.acct,date:A.date,src:A.src,cat:TABOF[A.cat]?A.cat:''};
   if(!again)shut();
   const t0=d.slice(0,7);M=d>=pS(t0)?t0:mAdd(t0,-1);
-  write(id,b);buzz(12);if(again)addSheet(keep);
+  write(id,b);buzz(12);if(again){fSweep(A.fx);addSheet(keep)}
   toast(old?'Changes saved':(ex?'Expense':'Income')+' of '+fm(n,b.cur)+' saved',old?null:{id,b:null},1);
 }
 
@@ -966,7 +1045,7 @@ function page(p){
   ${grp('New entries',[sel('defAcct','Default account',S.set.defAcct,[['','None'],...S.set.accts.map(a=>[a,a])]),sel('defCur','Default currency',S.set.defCur||'MVR',[['MVR','MVR'],['USD','USD']])])}
   ${grp('Privacy',[tog('dev.hide','Hide amounts',DEV.hide,'Show * in place of each digit'),tog('dev.fp','Fingerprint to show amounts',DEV.fp,'Once hidden, amounts need your fingerprint or phone screen lock'),go('pin','App lock',DEV.pin?DEV.fpl?'Fingerprint':'Code':'Off')])}
   ${grp('Data',[`<div class="li"><span>Sync<small>${st==='local'?'Saved on this phone and works offline. Copy a backup now and then, and use it to move your data to a new phone.':'Saved to your Claude account, private to you, with a copy on this device for offline use.'}</small></span><span class="v">${esc($('#sync').lastChild.textContent)}</span></div>`,`<button class="li" data-act="csv"><span>Copy all entries as CSV<small>Paste into Excel or Google Sheets</small></span><span class="v" id="csvv">${all().length} ›</span></button>`,go('backup','Back up or restore'),go('wipe','Delete all data')])}
-  <div id="csvout"></div><p class="note" style="text-align:center;margin-top:18px">Monetra 2.8</p>`;
+  <div id="csvout"></div><p class="note" style="text-align:center;margin-top:18px">Monetra 2.9</p>`;
   if(p==='bals')return back('Set actual balances')+`<p class="note">Type what you really have in each place right now. Monetra matches it without adding any income or spending, and counts on from there.</p>
   <div class="grp" style="margin-top:12px">${Object.entries(balances().b).map(([a,v])=>`<label class="li"><span>${esc(a)}<small>In MVR</small></span><input class="li-in" data-bal="${esc(a)}" inputmode="decimal" value="${v}" autocomplete="off"></label>`).join('')}</div>
   <button class="save" data-act="balsave">Save balances</button>
@@ -991,12 +1070,13 @@ function page(p){
   <label class="f">Category<select id="bcat">${cats().filter(c=>!c.hidden||c.k===b.cat).map(c=>`<option value="${esc(c.k)}" ${c.k===b.cat?'selected':''}>${esc(c.n)}</option>`).join('')}</select></label>
   <div class="fields"><label class="f">Usual amount<input id="bamt" inputmode="decimal" value="${esc(b.amt||'')}" placeholder="Blank if it varies"></label><label class="f">Currency<select id="bcur"><option ${b.cur!=='USD'?'selected':''}>MVR</option><option ${b.cur==='USD'?'selected':''}>USD</option></select></label></div>
   <div class="fields"><label class="f">Due on day<input id="bday" type="number" min="1" max="31" inputmode="numeric" value="${esc(b.day||1)}"></label><label class="f">Paid from<select id="bacc"><option value="">Any</option>${S.set.accts.map(a=>`<option ${a===b.acct?'selected':''}>${esc(a)}</option>`).join('')}</select></label></div>
-  <button class="save" data-act="billsave" data-id="${esc(id)}">Save bill</button>${id?`<button class="btn wide danger" data-act="billdel" data-id="${esc(id)}">Remove bill</button>`:''}`}
+  <button class="save" data-act="billsave" data-id="${esc(id)}">Save bill</button>${id?`<button class="btn wide danger" data-act="billdel" data-id="${esc(id)}">Remove bill</button>${(l=>l.length?`<h3 class="gh">Payments</h3><p class="note">Tap one to see it or add its slip.</p><div class="rows">${l.slice(0,24).map(txRow).join('')}</div>`:'')(all().filter(t=>!isInc(t)&&t.bill===id))}`:''}`}
   if(p==='pin')return back('App lock')+(DEV.pin?`<p class="note">Monetra asks for your 4-digit code when you open it on this device, and again after a minute away.</p><div class="grp" style="margin-top:12px">${tog('dev.fpl','Open with fingerprint',DEV.fpl,'Uses your fingerprint or phone screen lock. Your 4-digit code still works as a backup.')}</div><button class="btn wide danger" data-act="pinoff">Turn off app lock</button>`
     :`<p class="note">Set a 4-digit code that Monetra asks for on this device. You can then switch on fingerprint. It keeps casual eyes out; it does not encrypt your data. If you forget it, clearing this site's data in your browser removes the lock.</p>
   <label class="f">New code<input id="pin1" type="password" inputmode="numeric" maxlength="4" autocomplete="off"></label><label class="f">Type it again<input id="pin2" type="password" inputmode="numeric" maxlength="4" autocomplete="off"></label><p class="note warn" id="pinmsg"></p><button class="save" data-act="pinset">Turn on app lock</button>`);
-  if(p==='backup')return back('Back up or restore')+`<p class="note">Copy this backup and keep it somewhere safe, such as your notes or email. To restore, paste a backup below. Restoring adds and updates entries; it does not delete anything.</p>
-  <button class="btn wide" data-act="bkcopy">Copy backup</button><textarea id="bkin" placeholder="Paste a Monetra backup here" style="margin-top:12px"></textarea><p class="note" id="bkmsg"></p><button class="save" data-act="restore">Restore from backup</button>`;
+  if(p==='backup')return back('Back up or restore')+`<p class="note">Save a backup file and keep it somewhere safe, such as Google Drive or email. It holds everything, with your slips and bills. Restoring adds and updates entries; it does not delete anything.</p>
+  <button class="save" data-act="bkfile">Save backup file</button>${pickF('id="bkfile"','Restore from a backup file','btn wide').replace('image/*,application/pdf','.json,application/json').replace(' multiple','').replace('Attach a slip or bill','Choose a backup file')}
+  <h3 class="gh">Or as text</h3><p class="note">Text is quick to copy, but leaves out slips and bills.</p><button class="btn wide" data-act="bkcopy">Copy backup text</button><textarea id="bkin" placeholder="Paste backup text here" style="margin-top:12px"></textarea><p class="note" id="bkmsg"></p><button class="save" data-act="restore">Restore from text</button>`;
   if(p==='wipe')return back('Delete all data')+`<p class="note">This removes every entry, income source, bill and setting from Monetra on all your devices. Copy a backup first if you might want them later.</p>
   <label class="f">Type DELETE to confirm<input id="wipein" autocomplete="off"></label><button class="save" style="background:var(--red);color:#fff" data-act="wipe">Delete everything</button>`;
   return page('main');
@@ -1037,7 +1117,7 @@ async function fpOpen(auto){
 const unlocked=()=>{fpStop?.abort();fpStop=null;$('#lock').classList.remove('on');$('#lock').innerHTML=''};
 const fpOn=()=>!!DEV.fp&&DEV.hide;
 /* Screens that would show a saved amount in a box, or copy it out, ask first too. */
-const fpGate=({act,k='',id})=>act==='hide'||['edit','addlike','again','week','editsrc','csv','bkcopy'].includes(act)||act==='logsrc'&&S.src[id]?.exp&&freq(S.src[id])!=='daily'||act==='logbill'&&S.bill[id]?.amt||(act==='sp'||act==='settings')&&/^(accts|bals|budgets|bill:.)/.test(k);
+const fpGate=({act,k='',id})=>act==='hide'||act==='fview'&&!A||['edit','addlike','again','week','editsrc','csv','bkcopy','bkfile'].includes(act)||act==='logsrc'&&S.src[id]?.exp&&freq(S.src[id])!=='daily'||act==='logbill'&&S.bill[id]?.amt||(act==='sp'||act==='settings')&&/^(accts|bals|budgets|bill:.)/.test(k);
 let pinIn='',away=0;
 function lock(){if(!DEV.pin)return;pinIn='';const l=$('#lock');l.classList.add('on');l.innerHTML=`<span class="brand">Monetra</span><p id="lmsg">${DEV.fpl?'Use your fingerprint or enter your code':'Enter your code'}</p><div class="pins">${'<i></i>'.repeat(4)}</div><div class="keys">${['1','2','3','4','5','6','7','8','9',DEV.fpl?'fp':'','0','del'].map(k=>k?`<button class="key" data-lk="${k}" aria-label="${({del:'Delete digit',fp:'Use fingerprint'})[k]||k}">${k==='del'?DEL:k==='fp'?ic('finger'):k}</button>`:'<span></span>').join('')}</div>`;if(DEV.fpl)setTimeout(()=>{if(!document.hidden&&l.classList.contains('on'))fpOpen(true)},250)}
 function lk(k){
@@ -1145,21 +1225,23 @@ function act(b,e){
     case 'csv':copyOut(csv(),b,'Copied '+all().length+' entries');break;
     case 'bkcopy':copyOut(JSON.stringify({app:'monetra',v:1,at:todayStr(),tx:S.tx,src:S.src,bill:S.bill,set:S.set}),b,'Backup copied');break;
     case 'restore':{
-      let j;try{j=JSON.parse($('#bkin').value)}catch(err){$('#bkmsg').textContent='That doesn’t look like a Monetra backup.';return}
-      if(!j||j.app!=='monetra'){$('#bkmsg').textContent='That doesn’t look like a Monetra backup.';return}
-      let n=0;const ok=o=>o&&typeof o==='object';
-      for(const [box,p] of [[j.tx,'t_'],[j.src,'s_'],[j.bill,'b_']])if(ok(box))for(const [i,v] of Object.entries(box))if(i.startsWith(p)&&ok(v)){const c={...v};delete c.id;if(p==='t_'&&!(typeof c.amt==='number'&&typeof c.date==='string'))continue;write(i,c,true);n++}
-      if(ok(j.set)){const c={...j.set};delete c.id;write('settings',{...DEF,...c},true)}
-      saveLocal();flush();shut();render();toast('Restored '+n+' items');break}
+      restore($('#bkin').value);break}
+    case 'bkfile':fullBackup().catch(()=>toast('The backup could not be saved'));break;
+    case 'fview':fView(k);break;
     case 'wipe':{
       if($('#wipein').value.trim().toUpperCase()!=='DELETE'){$('#wipein').focus();return}
       for(const i of [...Object.keys(S.tx),...Object.keys(S.src),...Object.keys(S.bill),'settings'])write(i,null,true);
-      saveLocal();flush();shut();render();toast('All data deleted');break}
+      fdo('readwrite',o=>o.clear()).catch(()=>{});fUrl={};saveLocal();flush();shut();render();toast('All data deleted');break}
   }
 }
 document.addEventListener('change',e=>{
   const el=e.target,k=el.dataset.set;
   if(el.id==='fc'||el.id==='fa'){F[el.id[1]]=el.value;F.n=150;render();return}
+  if(el.type==='file'){picking=false;const l=[...el.files];el.value='';if(!l.length)return;
+    if(el.id==='bkfile'){l[0].text().then(restore);return}
+    if(el.id==='afile'&&A){const a=A;fAdd(l,a.files.length).then(n=>{for(const f of n)a.fx.add(f.id);if(A!==a){fSweep(n.map(f=>f.id));return}a.files=[...a.files,...n];if(n.length)drawAdd(true)});return}
+    if(el.dataset.slip){const id=el.dataset.slip;fAdd(l,0).then(n=>{const t=S.tx[id];if(!n.length)return;if(!t){fSweep(n.map(f=>f.id));return}write(id,{...t,files:[...slips(t),...n]});toast('Slip added',null,1)})}
+    return}
   if(el.id==='adate'&&A){A.date=el.value===todayStr()?'':el.value;drawAdd(true);return}
   if(el.id==='arep'&&A){A.rep=el.checked;return}
   if(!k)return;
@@ -1179,9 +1261,12 @@ document.addEventListener('change',e=>{
   if(k==='name')v=String(v).trim().slice(0,30);
   setSet({[k]:v});if(k==='startDay')M=curM();if(k==='weekStart')W0=wkS(todayStr());if(k==='startDay'||k==='weekStart')render();
 });
+/* While the phone's file picker is open, don't let an update reload the page underneath it. */
+document.addEventListener('click',e=>{if(e.target.type==='file')picking=true});document.addEventListener('cancel',e=>{if(e.target.type==='file')picking=false},true);
 sheet.addEventListener('click',e=>{if(e.target===sheet)closeSheet()});
 document.addEventListener('keydown',e=>{
   if($('#lock').classList.contains('on')){if(/^[0-9]$/.test(e.key))lk(e.key);else if(e.key==='Backspace')lk('del');return}
+  if(FV){if(e.key==='Escape')fClose();return}
   if(!sheet.classList.contains('open'))return;
   if(e.key==='Escape')closeSheet();
   else if(A&&$('#av')&&!/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)){if(/^[0-9.]$/.test(e.key))key(e.key);else if(e.key==='Backspace')key('del');else if(e.key==='Enter'&&e.target.tagName!=='BUTTON')saveTx()}
@@ -1204,7 +1289,7 @@ addEventListener('hashchange',()=>{render();scrollTo(0,0)});
 if(location.hash==='#daily'){history.replaceState(null,'','#home');lock();render();$('.dform input')?.focus()}else if(location.hash==='#add'){history.replaceState(null,'','#home');lock();render();addSheet({})}else{lock();render()}
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({A,N,WK}));hot?.ready?.(d=>{if(d?.A){A=d.A;drawAdd()}else if(d?.N){N=d.N;drawSrc()}else if(d?.WK){WK=d.WK;drawWeek()}});
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
-if('serviceWorker' in navigator){const had=!!navigator.serviceWorker.controller;let due=false;const go=()=>{if(due&&!fpBusy&&!sheet.classList.contains('open')&&!Object.values(DV).some(Boolean))location.reload()};navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had){due=true;if(document.hidden)go()}});document.addEventListener('visibilitychange',()=>{if(document.hidden)go();else navigator.serviceWorker.getRegistration().then(r=>r&&r.update()).catch(()=>{})});addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}
+if('serviceWorker' in navigator){const had=!!navigator.serviceWorker.controller;let due=false;const go=()=>{if(due&&!fpBusy&&!picking&&!FV&&!sheet.classList.contains('open')&&!Object.values(DV).some(Boolean))location.reload()};navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had){due=true;if(document.hidden)go()}});document.addEventListener('visibilitychange',()=>{if(document.hidden)go();else navigator.serviceWorker.getRegistration().then(r=>r&&r.update()).catch(()=>{})});addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}
 }
 </script>
 </body>
