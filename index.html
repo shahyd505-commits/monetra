@@ -520,10 +520,12 @@ function srcStatus(s,m){
   return{...o,done:true,st:days?'Paid on '+plural(days,'day'):'Nothing logged',cls:''};
 }
 function billStatus(s,m){const got=inMonth(m).filter(t=>!isInc(t)&&t.bill===s.id).reduce((a,t)=>a+mvr(t),0),exp=inMVR(s.amt,s.cur),x=status(got,exp,s.day,m);return{...x,got,exp,st:x.st||'Paid'}}
+/* set.balAt is when the real balances were last typed in. Older entries without an account are already part of that money, so they stop counting as unplaced. */
 function balances(){
   const b={};for(const a of S.set.accts)b[a]=+(S.set.open||{})[a]||0;
-  let none=0;for(const t of all()){const v=isInc(t)?mvr(t):-mvr(t);if(t.acct&&t.acct in b)b[t.acct]+=v;else none+=v}
-  return{b,none};
+  let none=0;for(const t of all()){const v=isInc(t)?mvr(t):-mvr(t);if(t.acct&&t.acct in b)b[t.acct]+=v;else if((t.ts||0)>(S.set.balAt||0))none+=v}
+  for(const a in b)b[a]=Math.round(b[a]*100)/100;
+  return{b,none:Math.round(none*100)/100};
 }
 function txLook(t){
   if(isInc(t)){const s=S.src[t.src];return{n:t.name||(s?s.name:'Other income'),cn:s?s.name:'Other income',d:srcDot(s)}}
@@ -660,7 +662,7 @@ function vHome(){
   <section class="card"><h2>Latest entries <a href="#activity">See all</a></h2><div class="rows">${l.length?l.slice(0,6).map(txRow).join(''):`<div class="blank">${ic('coin')}Nothing yet for ${esc(mName(M))}. Tap + to add your first entry.</div>`}</div></section>
   </div><div class="col">
   <section class="card"><h2>Where it went <a href="#insights">Analytics</a></h2>${b?`<p class="note ${e>=b*w?'warn':''}" style="margin:0">${e>b?mm(e-b)+' over your '+mm(b)+' budget':mm(b-e)+' left of your '+mm(b)+' budget'}</p><div class="meter e ${e>b?'over':''}" style="margin-bottom:8px"><i style="width:${Math.min(100,e/b*100)}%"></i></div>`:''}<div class="rows">${cr.length?catRows(cr.slice(0,6),null,true):`<p class="empty">No spending logged for ${esc(mLabel(M))}.</p>`}</div></section>
-  ${showBal?`<section class="card"><h2>Accounts <button data-act="settings" data-k="accts">Edit</button></h2>${Object.entries(bal.b).map(([a,v])=>`<div class="bal"><span>${esc(a)}</span><b>${mm(v)}</b></div>`).join('')}${bal.none?`<div class="bal"><span style="color:var(--mute)">No account picked</span><b>${mm(bal.none)}</b></div>`:''}</section>`:''}
+  ${showBal?`<section class="card"><h2>Accounts <button data-act="settings" data-k="bals">Set balances</button></h2>${Object.entries(bal.b).map(([a,v])=>`<div class="bal"><span>${esc(a)}</span><b>${mm(v)}</b></div>`).join('')}${bal.none?`<div class="bal"><span style="color:var(--mute)">No account picked</span><b>${mm(bal.none)}</b></div>`:''}</section>`:''}
   </div></div>`};
 }
 let F={q:'',t:'all',c:'',a:'',n:150};
@@ -884,6 +886,8 @@ function saveTx(again){
   if(ex&&A.rep&&!A.bill&&!A.id){const bid=newId('b_');write(bid,{name:A.name.trim()||catOf(A.cat).n,cat:A.cat,amt:n,cur:A.cur,day:+d.slice(8),acct:A.acct,gone:false},true);A.bill=bid}
   put('bill',ex?A.bill:'');
   put('rate',A.cur==='USD'?(old&&old.cur==='USD'&&old.rate?old.rate:S.set.rate):0);
+  /* Giving an account to an entry from before the balances were set: that money is in the balance already, so keep it still. */
+  if(old&&!S.set.accts.includes(old.acct)&&S.set.accts.includes(b.acct)&&(old.ts||0)<=(S.set.balAt||0)){const o=S.set.open||{},v=mvr(b)*(ex?1:-1);setSet({open:{...o,[b.acct]:Math.round(((+o[b.acct]||0)+v)*100)/100}})}
   const keep={type:A.type,cur:A.cur,acct:A.acct,date:A.date,src:A.src,cat:TABOF[A.cat]?A.cat:''};
   if(!again)shut();
   const t0=d.slice(0,7);M=d>=pS(t0)?t0:mAdd(t0,-1);
@@ -962,8 +966,14 @@ function page(p){
   ${grp('New entries',[sel('defAcct','Default account',S.set.defAcct,[['','None'],...S.set.accts.map(a=>[a,a])]),sel('defCur','Default currency',S.set.defCur||'MVR',[['MVR','MVR'],['USD','USD']])])}
   ${grp('Privacy',[tog('dev.hide','Hide amounts',DEV.hide,'Show * in place of each digit'),tog('dev.fp','Fingerprint to show amounts',DEV.fp,'Once hidden, amounts need your fingerprint or phone screen lock'),go('pin','App lock',DEV.pin?DEV.fpl?'Fingerprint':'Code':'Off')])}
   ${grp('Data',[`<div class="li"><span>Sync<small>${st==='local'?'Saved on this phone and works offline. Copy a backup now and then, and use it to move your data to a new phone.':'Saved to your Claude account, private to you, with a copy on this device for offline use.'}</small></span><span class="v">${esc($('#sync').lastChild.textContent)}</span></div>`,`<button class="li" data-act="csv"><span>Copy all entries as CSV<small>Paste into Excel or Google Sheets</small></span><span class="v" id="csvv">${all().length} ›</span></button>`,go('backup','Back up or restore'),go('wipe','Delete all data')])}
-  <div id="csvout"></div><p class="note" style="text-align:center;margin-top:18px">Monetra 2.7</p>`;
-  if(p==='accts'){const bal=balances().b;return back('Accounts')+`<p class="note">Name each place you keep money and what was in it when you started. Balances add your income and take away spending logged to that account.</p>
+  <div id="csvout"></div><p class="note" style="text-align:center;margin-top:18px">Monetra 2.8</p>`;
+  if(p==='bals')return back('Set actual balances')+`<p class="note">Type what you really have in each place right now. Monetra matches it without adding any income or spending, and counts on from there.</p>
+  <div class="grp" style="margin-top:12px">${Object.entries(balances().b).map(([a,v])=>`<label class="li"><span>${esc(a)}<small>In MVR</small></span><input class="li-in" data-bal="${esc(a)}" inputmode="decimal" value="${v}" autocomplete="off"></label>`).join('')}</div>
+  <button class="save" data-act="balsave">Save balances</button>
+  <h3 class="gh">From now on</h3><div class="grp">${sel('defAcct','Account for new entries',S.set.defAcct,[['','None'],...S.set.accts.map(a=>[a,a])],'Picked for you each time. You can still change it on any entry.')}</div>
+  <p class="note">An entry only moves a balance when it has an account. Older entries without one are treated as already counted in the figures above.</p>
+  <button class="btn wide" data-act="sp" data-k="accts">Add or rename accounts</button>`;
+  if(p==='accts'){const bal=balances().b;return back('Accounts')+`<button class="btn wide" data-act="sp" data-k="bals" style="margin:0 0 12px">Set actual balances</button><p class="note">Name each place you keep money and what was in it when you started. Balances add your income and take away spending logged to that account.</p>
   <div class="grp" id="acl" style="margin-top:12px">${S.set.accts.map(a=>accRow(a,(S.set.open||{})[a]||'')).join('')}</div>
   <button class="btn wide" data-act="accadd">Add an account</button><button class="save" data-act="accsave">Save accounts</button>
   <h3 class="gh">Balances now</h3><div class="grp" style="padding:6px 14px">${Object.entries(bal).map(([a,v])=>`<div class="bal"><span>${esc(a)}</span><b>${esc(fm(v))}</b></div>`).join('')||'<p class="note">No accounts yet.</p>'}</div>`}
@@ -1027,7 +1037,7 @@ async function fpOpen(auto){
 const unlocked=()=>{fpStop?.abort();fpStop=null;$('#lock').classList.remove('on');$('#lock').innerHTML=''};
 const fpOn=()=>!!DEV.fp&&DEV.hide;
 /* Screens that would show a saved amount in a box, or copy it out, ask first too. */
-const fpGate=({act,k='',id})=>act==='hide'||['edit','addlike','again','week','editsrc','csv','bkcopy'].includes(act)||act==='logsrc'&&S.src[id]?.exp&&freq(S.src[id])!=='daily'||act==='logbill'&&S.bill[id]?.amt||(act==='sp'||act==='settings')&&/^(accts|budgets|bill:.)/.test(k);
+const fpGate=({act,k='',id})=>act==='hide'||['edit','addlike','again','week','editsrc','csv','bkcopy'].includes(act)||act==='logsrc'&&S.src[id]?.exp&&freq(S.src[id])!=='daily'||act==='logbill'&&S.bill[id]?.amt||(act==='sp'||act==='settings')&&/^(accts|bals|budgets|bill:.)/.test(k);
 let pinIn='',away=0;
 function lock(){if(!DEV.pin)return;pinIn='';const l=$('#lock');l.classList.add('on');l.innerHTML=`<span class="brand">Monetra</span><p id="lmsg">${DEV.fpl?'Use your fingerprint or enter your code':'Enter your code'}</p><div class="pins">${'<i></i>'.repeat(4)}</div><div class="keys">${['1','2','3','4','5','6','7','8','9',DEV.fpl?'fp':'','0','del'].map(k=>k?`<button class="key" data-lk="${k}" aria-label="${({del:'Delete digit',fp:'Use fingerprint'})[k]||k}">${k==='del'?DEL:k==='fp'?ic('finger'):k}</button>`:'<span></span>').join('')}</div>`;if(DEV.fpl)setTimeout(()=>{if(!document.hidden&&l.classList.contains('on'))fpOpen(true)},250)}
 function lk(k){
@@ -1113,6 +1123,11 @@ function act(b,e){
       for(const r of rows)if(r.old&&r.old!==r.n)for(const x of [...Object.values(S.src),...Object.values(S.bill)])if(x.acct===r.old)write(x.id,{...x,acct:r.n},true);
       const da=rows.find(r=>r.old===S.set.defAcct)?.n||'';
       setSet({accts:names,open,defAcct:names.includes(da)?da:''});setSheet('main');toast('Accounts saved');break}
+    case 'balsave':{
+      const now=balances().b,open={...(S.set.open||{})};
+      for(const i of document.querySelectorAll('[data-bal]')){const a=i.dataset.bal,x=i.value.replace(/[\s,]/g,'').replace('−','-');if(!x||!(a in now))continue;if(!/^-?(\d+\.?\d*|\.\d+)$/.test(x)){i.focus();toast('Check the figure for '+a);return}
+        open[a]=Math.round(((+open[a]||0)+ +x-now[a])*100)/100}
+      setSet({open,balAt:Date.now()});shut();render();toast('Balances match your real money');break}
     case 'catcol':{const r=b.closest('.ed'),i=(PAL.indexOf(r.dataset.c)+1)%PAL.length;r.dataset.c=PAL[i];b.style.setProperty('--c',PAL[i]);break}
     case 'catadd':{const d=document.createElement('div');d.innerHTML=catRow({k:newId('c_'),n:'',c:PAL[cats().length%PAL.length]});const r=d.firstChild;$('#ctl').appendChild(r);r.querySelector('.cn').focus();break}
     case 'catsave':{
