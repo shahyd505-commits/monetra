@@ -591,7 +591,9 @@ async function fView(id){
   v.classList.add('on');v.querySelector('[data-fv=close]').focus()}
 const fName=f=>{const e=isPdf(f)?'pdf':(f.t.split('/')[1]||'jpg').replace('jpeg','jpg');return f.n.replace(/\.[a-z0-9]{2,5}$/i,'').replace(/[\\/:*?"<>|]/g,' ')+'.'+e};
 function fClose(back){if(!FV)return;FV=null;const v=$('#fv');v.classList.remove('on');v.innerHTML='';if(APP&&!back){skip++;history.back()}}
-const saveAs=(b,n)=>{const a=document.createElement('a'),u=URL.createObjectURL(b);a.href=u;a.download=n;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)};
+/* Inside Claude a page may only hand over a file through Claude's own save prompt. Gives back whether it was offered and accepted. */
+const saveAs=async(b,n)=>{if(!APP){try{const d=await claude.use('downloads');if(!d)throw 0;await d.save({filename:n,data:b});return true}catch(e){if(e?.code!=='declined')toast('Saving files doesn’t work here. Try it in a browser.');return false}}
+  const a=document.createElement('a'),u=URL.createObjectURL(b);a.href=u;a.download=n;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);return true};
 $('#fv').addEventListener('click',e=>{const t=e.target.closest('[data-fv]');if(!t||!FV)return;const {f,b}=FV;
   if(t.dataset.fv==='zoom'){const w=t.parentNode,q=t.getBoundingClientRect(),x=(e.clientX-q.left)/q.width,y=(e.clientY-q.top)/q.height,on=w.classList.toggle('z');if(on){w.scrollLeft=x*t.offsetWidth-w.clientWidth/2;w.scrollTop=y*t.offsetHeight-w.clientHeight/2}}
   else if(t.dataset.fv==='share')navigator.share({files:[new File([b],fName(f),{type:f.t})]}).catch(()=>{});
@@ -602,7 +604,7 @@ $('#fv').addEventListener('click',e=>{const t=e.target.closest('[data-fv]');if(!
 async function fullBackup(){
   const parts=[JSON.stringify({app:'monetra',v:1,at:todayStr(),tx:S.tx,src:S.src,bill:S.bill,set:S.set}).slice(0,-1),',"files":{'];let n=0;
   for(const f of Object.values(S.tx).flatMap(slips)){const b=await fGet(f.id);if(!b)continue;const d=await new Promise((ok,no)=>{const x=new FileReader();x.onload=()=>ok(x.result);x.onerror=()=>no(x.error);x.readAsDataURL(b)});parts.push((n++?',':'')+JSON.stringify(f.id)+':'+JSON.stringify(d))}
-  saveAs(new Blob([...parts,'}}'],{type:'application/json'}),'monetra-backup-'+todayStr()+'.json');toast('Backup saved'+(n?' with '+plural(n,'slip'):''))}
+  if(await saveAs(new Blob([...parts,'}}'],{type:'application/json'}),'monetra-backup-'+todayStr()+'.json'))toast('Backup saved'+(n?' with '+plural(n,'slip'):''))}
 async function restore(text){
   const bad=()=>{const m=$('#bkmsg');if(m)m.textContent='That doesn’t look like a Monetra backup.'};
   let j;try{j=JSON.parse(text)}catch(err){return bad()}
@@ -1287,7 +1289,7 @@ addEventListener('scroll',()=>showTip(null),{passive:true});
 $('nav').addEventListener('click',e=>{const a=e.target.closest('a');if(a&&a.dataset.v===view)scrollTo({top:0,behavior:calm.matches?'auto':'smooth'})});
 addEventListener('hashchange',()=>{render();scrollTo(0,0)});
 if(location.hash==='#daily'){history.replaceState(null,'','#home');lock();render();$('.dform input')?.focus()}else if(location.hash==='#add'){history.replaceState(null,'','#home');lock();render();addSheet({})}else{lock();render()}
-const hot=window.claude?.hot;hot?.snapshot?.(()=>({A,N,WK}));hot?.ready?.(d=>{if(d?.A){A=d.A;drawAdd()}else if(d?.N){N=d.N;drawSrc()}else if(d?.WK){WK=d.WK;drawWeek()}});
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({A,N,WK}));hot?.ready?.(d=>{if(d?.A){A=d.A;A.files=slips(A);A.fx=new Set(A.files.map(f=>f.id));drawAdd()}else if(d?.N){N=d.N;drawSrc()}else if(d?.WK){WK=d.WK;drawWeek()}});
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 if('serviceWorker' in navigator){const had=!!navigator.serviceWorker.controller;let due=false;const go=()=>{if(due&&!fpBusy&&!picking&&!FV&&!sheet.classList.contains('open')&&!Object.values(DV).some(Boolean))location.reload()};navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had){due=true;if(document.hidden)go()}});document.addEventListener('visibilitychange',()=>{if(document.hidden)go();else navigator.serviceWorker.getRegistration().then(r=>r&&r.update()).catch(()=>{})});addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}
 }
