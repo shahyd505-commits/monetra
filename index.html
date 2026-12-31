@@ -343,6 +343,7 @@ select.li-in{text-align:start}
   .fab{order:-1;width:100%;height:48px;margin:0 0 10px;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:700;border-radius:12px;box-shadow:none}
   nav .logo{order:-2}.fab span{display:inline}.fab svg.i{width:20px;height:20px}
 }
+@media(max-width:559px){.trio b{font-size:clamp(12px,3.6vw,15px)}}@media(max-width:379px){.trio a{padding-inline:9px;column-gap:7px}.trio .dot{width:32px;height:32px}}
 </style>
 </head>
 <body>
@@ -497,8 +498,8 @@ new MutationObserver(()=>{if(!DEV.hide)return;const w=document.createTreeWalker(
   for(const n of l){const svg=n.parentNode.namespaceURI.endsWith('svg'),f=document.createDocumentFragment();
     n.data.split(/(\u2060\*+(?:\.\*+)?)/).forEach(x=>{if(x[0]!==HM)return x&&f.append(x);const e=svg?document.createElementNS('http://www.w3.org/2000/svg','tspan'):document.createElement('s-tars');e.setAttribute('class','stars');e.textContent=x.slice(1);f.append(e)});n.replaceWith(f)}
 }).observe(document.body,{childList:true,subtree:true,characterData:true});
-const fm=(v,cur='MVR')=>{const a=Math.abs(v);const r=S.set.cents===false?Math.round(a):Math.round(a*100)/100;const c=cur==='USD'?'$':'MVR ',n=(r%1?nf2:nf0).format(r);return DEV.hide?c+stars(n):(v<0&&r?'−':'')+c+n};
-const mm=(v,cur)=>`<span class="m">${esc(fm(v,cur))}</span>`;
+const fm=(v,cur='MVR',full)=>{const a=Math.abs(v);const r=S.set.cents===false?Math.round(a):Math.round(a*100)/100;const c=cur==='USD'?'$':'MVR ',n=(r%1||full&&S.set.cents!==false?nf2:nf0).format(r);return DEV.hide?c+stars(n):(v<0&&r?'−':'')+c+n};
+const mm=(v,cur)=>`<span class="m">${esc(fm(v,cur))}</span>`,mf=v=>`<span class="m">${esc(fm(v,'MVR',1))}</span>`;
 const kfm=v=>{const a=Math.abs(v),n=a<1000?nf0.format(a):a<1e6?(Math.round(a/100)/10)+'k':(Math.round(a/1e5)/10)+'M';return DEV.hide?stars(n):n};
 const usd=v=>S.set.showUsd===false?'':'≈ '+fm(v/(S.set.rate||15.42),'USD');
 const mvr=t=>t.cur==='USD'?t.amt*(t.rate||S.set.rate):t.amt;
@@ -552,10 +553,10 @@ function balBand(net,from,cm){
   const {b,none,used}=balances(),on=a=>b[a]||used.has(a),k=Object.keys(b),l=k.some(on)?k.filter(a=>on(a)||/^(cash|bank)$/i.test(a)):[];
   if(!l.length)return `<div class="bals"><div class="bh"><span>How much cash and bank money do you have?</span><button data-act="settings" data-k="bals">Set balances</button></div></div>`;
   const sum=Math.round(l.reduce((a,x)=>a+b[x],0)*100)/100,d=Math.round((sum-net)*100)/100,row=(n,v)=>`<div class="balr"><span>${n}</span><b>${v}</b></div>`;
-  return `<div class="bals"><div class="duo">${l.map(a=>`<div class="balc"><span>${esc(a)}</span><b>${mm(b[a])}</b></div>`).join('')}</div>
-  <div class="balt"><div class="balc"><span>Total</span><b>${mm(sum)}</b></div><button data-act="settings" data-k="bals">Set balances</button></div>
-  ${!cm?'':`<div class="bald">${d?row('Difference from left over',(d>0?'+':'−')+mm(Math.abs(d)))+`<p>${d>0?'You have more than what is left over. This is usually money you already had before '+esc(short(from))+'.':'You have less than what is left over. This is usually entries saved with no account, or money kept somewhere else.'}</p>`:row('Same as left over',ic('check'))}</div>`}
-  ${none?`<button class="bn" data-act="noacct">${mm(none)} from entries with no account is not in these balances. <u>See them</u></button>`:''}</div>`;
+  return `<div class="bals"><div class="duo">${l.map(a=>`<div class="balc"><span>${esc(a)}</span><b>${mf(b[a])}</b></div>`).join('')}</div>
+  <div class="balt"><div class="balc"><span>Total</span><b>${mf(sum)}</b></div><button data-act="settings" data-k="bals">Set balances</button></div>
+  ${!cm?'':`<div class="bald">${d?row('Difference from left over',(d>0?'+':'−')+mf(Math.abs(d)))+`<p>${d>0?'You have more than what is left over. This is usually money you already had before '+esc(short(from))+'.':'You have less than what is left over. This is usually entries saved with no account, or money kept somewhere else.'}</p>`:row('Same as left over',ic('check'))}</div>`}
+  ${none?`<button class="bn" data-act="noacct">${mf(none)} from entries with no account is not in these balances. <u>See them</u></button>`:''}</div>`;
 }
 function txLook(t){
   if(isInc(t)){const s=S.src[t.src];return{n:t.name||(s?s.name:'Other income'),cn:s?s.name:'Other income',d:srcDot(s)}}
@@ -703,7 +704,7 @@ const monthNav=()=>`<div class="mnav"><button class="icon" data-act="mprev" aria
 const hello=()=>{const h=new Date().getHours();return(h<12?'Good morning':h<18?'Good afternoon':'Good evening')+(S.set.name?', '+S.set.name:'')};
 const catRows=(l,prev,ref)=>{const cb=S.set.catBud||{},w=(+S.set.warn||80)/100,mx=Math.max(1,...l.map(([k,v])=>Math.max(v,ref?+cb[k]||0:0)));return l.map(([k,v])=>{const c=catOf(k),of=ref?+cb[k]||0:0,ov=of&&v>of,nr=of&&v>=of*w;
   const sub=of?`<small class="${nr?'late':''}">${ov?mm(v-of)+' over budget':mm(of-v)+' left of '+mm(of)}</small>`:prev?`<small>${esc(chg(v,prev[k])||'New this '+(R==='6'?'period':span(R).noun))} ${prev[k]?mm(prev[k]):''}</small>`:'';
-  return `<button class="row" data-act="drill" data-k="${esc(k)}">${catDot(c)}<span class="t"><b>${esc(c.n)}</b>${sub}<span class="meter e ${ov?'over':''}" style="display:block;margin-top:5px"><i style="width:${Math.max(2,Math.min(100,v/(of||mx)*100))}%"></i></span></span><span class="a">${mm(v)}</span></button>`}).join('')};
+  return `<button class="row" data-act="drill" data-k="${esc(k)}">${catDot(c)}<span class="t"><b>${esc(c.n)}</b>${sub}<span class="meter e ${ov?'over':''}" style="display:block;margin-top:5px"><i style="width:${Math.max(2,Math.min(100,v/(of||mx)*100))}%"></i></span></span><span class="a">${mf(v)}</span></button>`}).join('')};
 /* Daily income is typed in place: pick a day (today unless changed), type, save. DP holds the picked day and DV what is typed, per source. */
 let DP={},DV={};
 const dayOf=id=>{const t=todayStr(),d=DP[id];return d&&d<=t&&d>=dAdd(t,-6)?d:t};
@@ -713,7 +714,7 @@ function dayBox(s){
   const last=[...new Set([...(s.exp?[+s.exp]:[]),...all().filter(x=>isInc(x)&&x.src===id&&(x.cur||'MVR')===cur).slice(0,20).map(x=>x.amt)])].slice(0,4);
   return `<form class="dform" data-id="${esc(id)}"><label for="di-${esc(id)}">${got?mm(got)+' logged '+(d<dAdd(t,-1)?'on ':'')+name+`. <button type="button" class="lnk" data-act="day" data-d="${d}">Change</button>`:'How much did you make '+(d<dAdd(t,-1)?'on ':'')+name+'?'}</label>
   <div class="din"><input class="in1" id="di-${esc(id)}" data-day="${esc(id)}" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="${got?'Add more':cur==='USD'?'US dollars':'MVR'}" value="${esc(DV[id]||'')}"><button class="btn pri">Save</button></div></form>
-  ${last.length&&!DEV.hide?`<div class="chips">${last.map(v=>`<button class="chip ghost" data-act="dayamt" data-id="${esc(id)}" data-k="${v}" aria-label="Save ${esc(fm(v,cur))} for ${name}">+ ${mm(v,cur)}</button>`).join('')}</div>`:''}
+  ${last.length&&!DEV.hide?`<div class="chips">${last.map(v=>`<button class="chip ghost" data-act="dayamt" data-id="${esc(id)}" data-k="${v}" aria-label="Save ${esc(fm(v,cur))} for ${name}">+ ${mf(v,cur)}</button>`).join('')}</div>`:''}
   ${id==='new'?'':`<div class="week">${[...Array(7)].map((_,i)=>{const x=dAdd(t,i-6),v=gotOn(id,x);return `<button data-act="pickday" data-id="${esc(id)}" data-d="${x}" class="${v?'got ':''}${x===d?'now':''}" aria-pressed="${x===d}" aria-label="${esc(dFull(x)+(v?', '+fm(v):', nothing logged'))}">${x===t?'Today':WD[pD(x).getDay()].slice(0,3)}<b class="m">${v?kfm(v):'–'}</b></button>`}).join('')}</div>`}`;
 }
 function saveDay(id,amt){
@@ -736,7 +737,7 @@ function dailyCard(){
   const ds=dailies();if(!ds.length&&S.set.noDaily)return'';
   return `<section class="card daily"><h2>Daily income ${ds.length?`<button data-act="week" data-id="${esc(ds[0].id)}">Fill in a week</button>`:`<button data-act="nodaily">Hide this</button>`}</h2>${streak()>2?`<p class="streak">${ic('flame')}${streak()} working days in a row</p>`:''}${ds.length?ds.map(s=>{const x=srcStatus(s,M);return `<div class="dsrc">${ds.length>1||s.name!=='Daily income'?`<div class="dh">${srcDot(s)}<span class="t"><b>${esc(s.name)}</b><small>${x.days?mm(x.got)+' in '+plural(x.days,'day')+' this month':'Nothing logged this month'}</small></span></div>`:''}${dayBox(s)}</div>`}).join(''):dayBox({id:'new'})}</section>`;
 }
-const tabCard=l=>`<section class="trio" aria-label="Spending tabs">${Object.entries(TABS).map(([v,t])=>`<a href="#${v}">${catDot(catOf(t.k))}<span>${t.n}</span><b>${mm(Math.round(l.filter(x=>!isInc(x)&&tabKs(t).includes(x.cat)).reduce((a,x)=>a+mvr(x),0)))}</b></a>`).join('')}</section>`;
+const tabCard=l=>`<section class="trio" aria-label="Spending tabs">${Object.entries(TABS).map(([v,t])=>`<a href="#${v}">${catDot(catOf(t.k))}<span>${t.n}</span><b>${mf(l.filter(x=>!isInc(x)&&tabKs(t).includes(x.cat)).reduce((a,x)=>a+mvr(x),0))}</b></a>`).join('')}</section>`;
 function vHome(){
   const p=span('m'),l=inMonth(M),{i,e}=sum(l),net=i-e,b=+S.set.budget||0,cm=M===curM(),t=todayStr(),w=(+S.set.warn||80)/100,vs=versus(p),pv=sum(vs.list),bs=buckets(p);
   const td=sum(inRange(t,dAdd(t,1))),left=dayDiff(t,p.b),gone=dayDiff(p.a,t)+1,len=dayDiff(p.a,p.b);
@@ -745,12 +746,12 @@ function vHome(){
   const cr=group(l.filter(x=>!isInc(x)),x=>x.cat),big=l.filter(x=>!isInc(x)).sort((a,b)=>mvr(b)-mvr(a))[0];
   const pm=(vs.run?' same days in ':' ')+mShort(mAdd(M,-1));
   const room=b?b-e:net,tile=(a,v,c)=>`<div><span>${a}</span><b>${v}</b><small>${c}</small></div>`;
-  const tiles=cm?tile('Spent today',mm(td.e),td.i?mm(td.i)+' came in':'Nothing in yet today')+tile('You can spend',room>0?mm(room/left):'–',room>0?'a day for '+plural(left,'more day'):b?'Budget used up':'Nothing left over yet')
-    +tile('Average day',mm(e/gone),'spent this month')+tile('On pace to spend',gone>2?mm(e/gone*len):'–',gone>2?'by '+short(pEnd(M)):'Shows after 3 days')
-    :tile('Average day',mm(e/len),'spent')+tile('Biggest expense',big?mm(mvr(big)):'–',big?esc(txLook(big).n):'None logged')+tile('Days without spending',M<curM()?bs.filter(x=>!x.e).length:'–','of '+len)+tile('Saved',i?Math.round(net/i*100)+'%':'–','of income');
+  const tiles=cm?tile('Spent today',mf(td.e),td.i?mf(td.i)+' came in':'Nothing in yet today')+tile('You can spend',room>0?mf(room/left):'–',room>0?'a day for '+plural(left,'more day'):b?'Budget used up':'Nothing left over yet')
+    +tile('Average day',mf(e/gone),'spent this month')+tile('On pace to spend',gone>2?mf(e/gone*len):'–',gone>2?'by '+short(pEnd(M)):'Shows after 3 days')
+    :tile('Average day',mf(e/len),'spent')+tile('Biggest expense',big?mf(mvr(big)):'–',big?esc(txLook(big).n):'None logged')+tile('Days without spending',M<curM()?bs.filter(x=>!x.e).length:'–','of '+len)+tile('Saved',i?Math.round(net/i*100)+'%':'–','of income');
   return{band:`<p class="hl" style="margin:0">${esc(hello())}</p>${monthNav()}
-  <div class="hero"><div><p class="hl">${net>=0?'Left over':'Overspent'} ${cm?'so far':'in '+mName(M)}</p><p class="big" data-n="${net}">${mm(net)}</p>${usd(net)?`<p class="hs m">${esc(usd(net))}</p>`:''}
-  <div class="duo"><div><span><i></i>Income</span><b>${mm(i)}</b><small>${pv.i?esc(chg(i,pv.i)+pm):''}</small></div><div><span><i class="o"></i>Spent</span><b>${mm(e)}</b><small>${pv.e?esc(chg(e,pv.e)+pm):''}</small></div></div></div>
+  <div class="hero"><div><p class="hl">${net>=0?'Left over':'Overspent'} ${cm?'so far':'in '+mName(M)}</p><p class="big" data-n="${net}" data-full="1">${mf(net)}</p>${usd(net)?`<p class="hs m">${esc(usd(net))}</p>`:''}
+  <div class="duo"><div><span><i></i>Income</span><b>${mf(i)}</b><small>${pv.i?esc(chg(i,pv.i)+pm):''}</small></div><div><span><i class="o"></i>Spent</span><b>${mf(e)}</b><small>${pv.e?esc(chg(e,pv.e)+pm):''}</small></div></div></div>
   ${balBand(net,p.a,cm)}</div>`,
   body:`<div class="grid ${cm&&dailies().length?'top':''}">${cm?dailyCard():''}<section class="tiles" aria-label="Key figures">${tiles}</section>${tabCard(l)}</div>
   <div class="grid two"><div class="col">
@@ -857,7 +858,7 @@ const calm=matchMedia('(prefers-reduced-motion:reduce)'),ORDER=['home','activity
 const buzz=n=>{try{navigator.vibrate&&navigator.vibrate(n)}catch(e){}};
 let seen={},cnt=0;
 function countUp(el,from,to){const id=++cnt,m=el.querySelector('.m'),t0=performance.now();if(!m||DEV.hide||calm.matches||from===to||document.hidden)return;
-  const step=t=>{if(id!==cnt||!m.isConnected)return;const k=Math.min(1,(t-t0)/550),v=from+(to-from)*(1-(1-k)**3);m.textContent=fm(k<1?Math.round(v):to);if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step)}
+  const step=t=>{if(id!==cnt||!m.isConnected)return;const k=Math.min(1,(t-t0)/550),v=from+(to-from)*(1-(1-k)**3);m.textContent=fm(k<1?Math.round(v):to,'MVR',el.dataset.full);if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step)}
 /* A small burst of coins, kept for a new best day. */
 function burst(el){if(calm.matches||!el?.animate)return;const b=el.getBoundingClientRect(),c=['#2f62d9','#e8602c','#f2b233','#8fb0ff'];
   for(let i=0;i<18;i++){const d=document.createElement('i'),a=Math.PI*(1+Math.random()),r=70+Math.random()*90;d.className='bit';d.style.cssText=`left:${b.left+b.width/2}px;top:${b.top+b.height/2}px;background:${c[i%4]}`;document.body.append(d);
