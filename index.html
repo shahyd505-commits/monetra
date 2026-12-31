@@ -85,11 +85,11 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .duo div>span{display:flex;align-items:center;gap:7px;font-size:14px}
 .duo div>span i{width:10px;height:10px;border-radius:3px;background:#fff}
 .duo div>span i.o{background:#ffb08f}
-.duo b{display:block;font-size:21px;font-weight:700;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.duo b{display:block;font-size:clamp(16px,5.4vw,21px);font-weight:700;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bals{border-top:1px solid rgba(255,255,255,.22);padding-top:8px;margin-top:4px}.bals .bh{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:15px}.bals .bh button{font-weight:600;min-height:44px;padding:0;color:#fff;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
 .balr{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:7px 0}.balr>span{font-size:16px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.balr b{font-size:20px;font-weight:700;letter-spacing:-.01em;white-space:nowrap}
-.balr.sum{border-top:1px solid rgba(255,255,255,.22);margin-top:5px;padding-top:11px}
-.bald{background:rgba(255,255,255,.13);border-radius:14px;padding:10px 14px;margin-top:8px}.bald .balr{padding:0}.bald .balr>span{white-space:normal}.bald p{margin:3px 0 0;font-size:13px;line-height:1.4;opacity:.92}
+.bals .duo{margin-top:4px}.balt{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:end;gap:8px;margin-top:14px}.balt>div{grid-column:2;text-align:center}.balt>div>span{font-size:14px}.balt b{display:block;font-size:clamp(16px,5.4vw,21px);font-weight:700;letter-spacing:-.01em;white-space:nowrap}.balt>button{justify-self:end;color:#fff;font-size:14px;font-weight:600;min-height:44px;padding:0;text-decoration:underline;text-underline-offset:3px;white-space:nowrap;margin-bottom:-9px}@media(max-width:359px){.balt>button{font-size:13px}}
+.bald{background:rgba(255,255,255,.13);border-radius:14px;padding:10px 14px;margin-top:14px}.bald .balr{padding:0}.bald .balr>span{white-space:normal}.bald p{margin:3px 0 0;font-size:13px;line-height:1.4;opacity:.92}
 .bals .bn{display:block;width:100%;padding:0;text-align:start;color:#fff;font-size:13px;line-height:1.4;margin-top:10px;min-height:40px;opacity:.92}.bals .bn u{text-underline-offset:3px;font-weight:600}
 .duo small{display:block;font-size:13px;opacity:.88}
 .band .seg{background:rgba(255,255,255,.14)}.band .seg button{color:#fff}.band .seg button.on{background:#fff;color:#1d3b8b}
@@ -551,9 +551,9 @@ function balances(){
 function balBand(net,from,cm){
   const {b,none,used}=balances(),on=a=>b[a]||used.has(a),k=Object.keys(b),l=k.some(on)?k.filter(a=>on(a)||/^(cash|bank)$/i.test(a)):[];
   if(!l.length)return `<div class="bals"><div class="bh"><span>How much cash and bank money do you have?</span><button data-act="settings" data-k="bals">Set balances</button></div></div>`;
-  const sum=Math.round(l.reduce((a,x)=>a+b[x],0)*100)/100,d=Math.round((sum-net)*100)/100,row=(n,v,c='')=>`<div class="balr ${c}"><span>${n}</span><b>${v}</b></div>`;
-  return `<div class="bals"><div class="bh"><span>In your accounts now</span><button data-act="settings" data-k="bals">Set balances</button></div>
-  ${l.map(a=>row(esc(a),mm(b[a]))).join('')}${l.length>1?row('Total',mm(sum),'sum'):''}
+  const sum=Math.round(l.reduce((a,x)=>a+b[x],0)*100)/100,d=Math.round((sum-net)*100)/100,row=(n,v)=>`<div class="balr"><span>${n}</span><b>${v}</b></div>`;
+  return `<div class="bals"><div class="duo">${l.map(a=>`<div class="balc"><span>${esc(a)}</span><b>${mm(b[a])}</b></div>`).join('')}</div>
+  <div class="balt"><div class="balc"><span>Total</span><b>${mm(sum)}</b></div><button data-act="settings" data-k="bals">Set balances</button></div>
   ${!cm?'':`<div class="bald">${d?row('Difference from left over',(d>0?'+':'−')+mm(Math.abs(d)))+`<p>${d>0?'You have more than what is left over. This is usually money you already had before '+esc(short(from))+'.':'You have less than what is left over. This is usually entries saved with no account, or money kept somewhere else.'}</p>`:row('Same as left over',ic('check'))}</div>`}
   ${none?`<button class="bn" data-act="noacct">${mm(none)} from entries with no account is not in these balances. <u>See them</u></button>`:''}</div>`;
 }
