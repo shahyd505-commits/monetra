@@ -86,6 +86,12 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .duo div>span i{width:10px;height:10px;border-radius:3px;background:#fff}
 .duo div>span i.o{background:#ffb08f}
 .duo b{display:block;font-size:21px;font-weight:700;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bals{border-top:1px solid rgba(255,255,255,.22);padding-top:12px;margin-top:4px}.bals .bh{display:flex;align-items:center;justify-content:space-between;font-size:15px}.bals .bh button{font-weight:600;min-height:40px;padding:0 2px;color:#fff;text-decoration:underline;text-underline-offset:3px}
+.balr{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:2px 12px;width:100%;text-align:start;color:#fff;padding:10px 0;min-height:56px}.balr+.balr{border-top:1px solid rgba(255,255,255,.16)}
+.balr>span{font-size:17px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.balr>b{font-size:21px;font-weight:700;letter-spacing:-.01em;white-space:nowrap;text-align:end}.balr small{font-size:14px;opacity:.9}
+.balr em{font-style:normal;font-size:13px;font-weight:700;padding:2px 9px;border-radius:99px;background:#ffb08f;color:#3a1505;justify-self:end;white-space:nowrap}.balr .w{grid-column:1/-1}
+.bals .bn{display:block;width:100%;padding:0;text-align:start;color:#fff;font-size:13px;line-height:1.4;margin-top:12px;min-height:40px;opacity:.92}.bals .bn u{text-underline-offset:3px;font-weight:600}
+.gapb{border-radius:14px;background:var(--bg);padding:12px 14px;margin-top:12px}.gapb p{margin:0;font-size:15px;line-height:1.45}.gapb .acts{margin-top:10px}
 .duo small{display:block;font-size:13px;opacity:.88}
 .band .seg{background:rgba(255,255,255,.14)}.band .seg button{color:#fff}.band .seg button.on{background:#fff;color:#1d3b8b}
 .band .seg{max-width:520px;margin-inline:0}
@@ -534,12 +540,27 @@ function srcStatus(s,m){
   return{...o,done:true,st:days?'Paid on '+plural(days,'day'):'Nothing logged',cls:''};
 }
 function billStatus(s,m){const got=inMonth(m).filter(t=>!isInc(t)&&t.bill===s.id).reduce((a,t)=>a+mvr(t),0),exp=inMVR(s.amt,s.cur),x=status(got,exp,s.day,m);return{...x,got,exp,st:x.st||'Paid'}}
-/* set.balAt is when the real balances were last typed in. Older entries without an account are already part of that money, so they stop counting as unplaced. */
+/* What Monetra works out for each account, and how far that is from the last real count.
+   set.balAt: when the balances were last matched. Older entries without an account are part of that money already.
+   set.act[a]={v,at}: what was really there at a moment. An entry made after that count moves both sides alike, so the gap stays;
+   one dated before the count day, or added to explain the gap (t.gap), closes it. */
+const tsDay=ts=>{const d=new Date(ts);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())},r2=v=>Math.round(v*100)/100;
 function balances(){
-  const b={};for(const a of S.set.accts)b[a]=+(S.set.open||{})[a]||0;
-  let none=0;for(const t of all()){const v=isInc(t)?mvr(t):-mvr(t);if(t.acct&&t.acct in b)b[t.acct]+=v;else if((t.ts||0)>(S.set.balAt||0))none+=v}
-  for(const a in b)b[a]=Math.round(b[a]*100)/100;
-  return{b,none:Math.round(none*100)/100};
+  const b={},x={},used=new Set(),act=S.set.act||{},day={};for(const a of S.set.accts){b[a]=x[a]=+(S.set.open||{})[a]||0;if(act[a])day[a]=tsDay(act[a].at)}
+  let none=0;for(const t of all()){const v=isInc(t)?mvr(t):-mvr(t);
+    if(t.acct&&t.acct in b){b[t.acct]+=v;used.add(t.acct);const c=act[t.acct];if(c&&((t.ts||0)<=c.at||t.gap||t.date<day[t.acct]))x[t.acct]+=v}
+    else if((t.ts||0)>(S.set.balAt||0))none+=v}
+  const gap={};for(const a in b){b[a]=r2(b[a]);if(act[a]){const g=r2(act[a].v-x[a]);if(g)gap[a]=g}}
+  return{b,none:r2(none),gap,act,used};
+}
+const gapTxt=(g,f=mm)=>f(Math.abs(g))+(g<0?' less':' more')+' than Monetra';
+/* The balances on the dashboard. Cash and Bank always show; other accounts once they are used. */
+function balBand(){
+  const {b,none,gap,act,used}=balances(),on=a=>b[a]||used.has(a)||act[a]?.v,k=Object.keys(b),l=k.some(on)?k.filter(a=>on(a)||/^(cash|bank)$/i.test(a)):[];
+  if(!l.length)return `<div class="bals"><div class="bh"><span>How much cash and bank money do you have?</span><button data-act="settings" data-k="bals">Set balances</button></div></div>`;
+  return `<div class="bals"><div class="bh"><span>Balances now</span><button data-act="settings" data-k="bals">Enter actual</button></div>
+  ${l.map(a=>`<button class="balr" data-act="settings" data-k="bals"><span>${esc(a)}</span><b>${mm(b[a])}</b>${gap[a]?`<small>Actual ${mm(r2(b[a]+gap[a]))}</small><em>${gapTxt(gap[a])}</em>`:`<small class="w">${act[a]?'Matches actual, entered '+esc(short(tsDay(act[a].at))):'Actual not entered yet'}</small>`}</button>`).join('')}
+  ${none?`<button class="bn" data-act="noacct">${mm(none)} from entries with no account is not in these balances. <u>See them</u></button>`:''}</div>`;
 }
 function txLook(t){
   if(isInc(t)){const s=S.src[t.src];return{n:t.name||(s?s.name:'Other income'),cn:s?s.name:'Other income',d:srcDot(s)}}
@@ -726,7 +747,7 @@ function vHome(){
   const td=sum(inRange(t,dAdd(t,1))),left=dayDiff(t,p.b),gone=dayDiff(p.a,t)+1,len=dayDiff(p.a,p.b);
   const paid=bills().map(s=>({s,t:inMonth(M).find(t=>!isInc(t)&&t.bill===s.id)})).filter(o=>o.t);
   const soon=[...srcs().map(s=>({s,x:srcStatus(s,M),k:'src'})),...bills().map(s=>({s,x:billStatus(s,M),k:'bill'}))].filter(o=>!o.x.done&&o.x.due).sort((a,b)=>a.x.due.localeCompare(b.x.due));
-  const cr=group(l.filter(x=>!isInc(x)),x=>x.cat),big=l.filter(x=>!isInc(x)).sort((a,b)=>mvr(b)-mvr(a))[0],bal=balances(),showBal=Object.values(S.set.open||{}).some(v=>+v)||all().some(x=>x.acct);
+  const cr=group(l.filter(x=>!isInc(x)),x=>x.cat),big=l.filter(x=>!isInc(x)).sort((a,b)=>mvr(b)-mvr(a))[0];
   const pm=(vs.run?' same days in ':' ')+mShort(mAdd(M,-1));
   const room=b?b-e:net,tile=(a,v,c)=>`<div><span>${a}</span><b>${v}</b><small>${c}</small></div>`;
   const tiles=cm?tile('Spent today',mm(td.e),td.i?mm(td.i)+' came in':'Nothing in yet today')+tile('You can spend',room>0?mm(room/left):'–',room>0?'a day for '+plural(left,'more day'):b?'Budget used up':'Nothing left over yet')
@@ -735,7 +756,7 @@ function vHome(){
   return{band:`<p class="hl" style="margin:0">${esc(hello())}</p>${monthNav()}
   <div class="hero"><div><p class="hl">${net>=0?'Left over':'Overspent'} ${cm?'so far':'in '+mName(M)}</p><p class="big" data-n="${net}">${mm(net)}</p>${usd(net)?`<p class="hs m">${esc(usd(net))}</p>`:''}
   <div class="duo"><div><span><i></i>Income</span><b>${mm(i)}</b><small>${pv.i?esc(chg(i,pv.i)+pm):''}</small></div><div><span><i class="o"></i>Spent</span><b>${mm(e)}</b><small>${pv.e?esc(chg(e,pv.e)+pm):''}</small></div></div></div>
-  ${!l.length?'':fig(150,'Income above the line and spending below it for each day of '+mLabel(M),drawDays(bs,'#fff','#ffb08f','rgba(255,255,255,.4)'))}</div>`,
+  ${balBand()}</div>`,
   body:`<div class="grid ${cm&&dailies().length?'top':''}">${cm?dailyCard():''}<section class="tiles" aria-label="Key figures">${tiles}</section>${tabCard(l)}</div>
   <div class="grid two"><div class="col">
   ${paid.length?`<section class="card"><h2>Bills paid</h2>${paid.map(({s,t})=>`<div class="row">${catDot(catOf(s.cat))}<button class="t go" data-act="edit" data-id="${esc(t.id)}"><b>${esc(s.name)}${t.msg?ic('msg'):''}</b><small>${mm(t.amt,t.cur)}, ${esc(dLabel(t.date))}</small></button>${slips(t).length?`<button class="btn" data-act="fview" data-k="${esc(slips(t)[0].id)}">${ic('clip')}View slip</button>`:pickF(`data-slip="${esc(t.id)}"`,ic('clip')+'Add slip','btn')}</div>`).join('')}</section>`:''}
@@ -743,7 +764,6 @@ function vHome(){
   <section class="card"><h2>Latest entries <a href="#activity">See all</a></h2><div class="rows">${l.length?l.slice(0,6).map(txRow).join(''):`<div class="blank">${ic('coin')}Nothing yet for ${esc(mName(M))}. Tap + to add your first entry.</div>`}</div></section>
   </div><div class="col">
   <section class="card"><h2>Where it went <a href="#insights">Analytics</a></h2>${b?`<p class="note ${e>=b*w?'warn':''}" style="margin:0">${e>b?mm(e-b)+' over your '+mm(b)+' budget':mm(b-e)+' left of your '+mm(b)+' budget'}</p><div class="meter e ${e>b?'over':''}" style="margin-bottom:8px"><i style="width:${Math.min(100,e/b*100)}%"></i></div>`:''}<div class="rows">${cr.length?catRows(cr.slice(0,6),null,true):`<p class="empty">No spending logged for ${esc(mLabel(M))}.</p>`}</div></section>
-  ${showBal?`<section class="card"><h2>Accounts <button data-act="settings" data-k="bals">Set balances</button></h2>${Object.entries(bal.b).map(([a,v])=>`<div class="bal"><span>${esc(a)}</span><b>${mm(v)}</b></div>`).join('')}${bal.none?`<div class="bal"><span style="color:var(--mute)">No account picked</span><b>${mm(bal.none)}</b></div>`:''}</section>`:''}
   </div></div>`};
 }
 let F={q:'',t:'all',c:'',a:'',n:150};
@@ -756,13 +776,13 @@ function vActivity(){
   if(F.t==='inc')list=list.filter(isInc);
   if(F.t==='exp')list=list.filter(t=>!isInc(t)&&!TABOF[t.cat]);
   if(F.c==='_slip')list=list.filter(t=>slips(t).length||t.msg);else if(F.c)list=list.filter(t=>!isInc(t)&&t.cat===F.c||isInc(t)&&t.src===F.c);
-  if(F.a)list=list.filter(t=>t.acct===F.a);
+  if(F.a==='_none')list=list.filter(t=>!S.set.accts.includes(t.acct)&&(t.ts||0)>(S.set.balAt||0));else if(F.a)list=list.filter(t=>t.acct===F.a);
   if(q)list=list.filter(t=>txText(t).includes(q));
   const s=sum(list),op=(v,n,c)=>`<option value="${esc(v)}" ${v===c?'selected':''}>${esc(n)}</option>`,cl=cats().filter(c=>F.t!=='exp'||!TABOF[c.k]);
   return{band:`<h1>Activity</h1>${strip()}${q?`<p class="hs">Matches from every month</p>`:monthNav()}<div class="duo">${F.t==='exp'?'':`<div><span><i></i>Income</span><b>${mm(s.i)}</b></div>`}${F.t==='inc'?'':`<div><span><i class="o"></i>${F.t==='exp'?'Expenses':'Spent'}</span><b>${mm(s.e)}</b>${F.t==='exp'?'<small>Without coffee, groceries, car and personal</small>':''}</div>`}</div>`,
   body:`<div class="tools"><input class="search" id="q" type="search" placeholder="Search names, places, notes, messages" value="${esc(F.q)}" aria-label="Search">
   <select class="pick" id="fc" aria-label="Category or source">${op('','All categories',F.c)}${op('_slip','With a slip or message',F.c)}${F.t==='inc'?'':`<optgroup label="Spending">${cl.map(c=>op(c.k,c.n,F.c)).join('')}</optgroup>`}${F.t==='exp'?'':`<optgroup label="Income">${srcs().map(x=>op(x.id,x.name,F.c)).join('')}</optgroup>`}</select>
-  <select class="pick" id="fa" aria-label="Account">${op('','All accounts',F.a)}${S.set.accts.map(a=>op(a,a,F.a)).join('')}</select></div>
+  <select class="pick" id="fa" aria-label="Account">${op('','All accounts',F.a)}${op('_none','No account picked',F.a)}${S.set.accts.map(a=>op(a,a,F.a)).join('')}</select></div>
   ${list.length?dayList(list,q,true):`<p class="empty">${q||F.c||F.a||F.t!=='all'?'Nothing matches. Try a different search or filter.':'Nothing logged in '+esc(mLabel(M))+' yet.'}</p>`}`};
 }
 /* Coffee, Groceries and Personal: one kind of spending on its own screen. */
@@ -891,8 +911,8 @@ let A=null,N=null,WK=null;
 /* Adding or changing an entry. A holds everything typed so far. */
 function addSheet(o={}){
   const t=o.id?S.tx[o.id]:null,da=S.set.accts.includes(S.set.defAcct)?S.set.defAcct:'';
-  A=t?{id:t.id,type:t.type,amt:String(t.amt),cur:t.cur||'MVR',cat:t.cat||'',src:t.src||'',bill:t.bill||'',acct:t.acct||'',date:t.date,name:t.name||'',payee:t.payee||'',tags:(t.tags||[]).join(', '),note:t.note||'',items:items(t).map(i=>({n:i.n,a:String(i.a||'')})),rep:false,files:slips(t),msg:t.msg||''}
-    :{id:null,type:o.type||'exp',amt:o.amt||'',cur:o.cur||S.set.defCur||'MVR',cat:o.cat||'',src:o.src||'',bill:o.bill||'',acct:o.acct??da,date:o.date||'',name:o.name||'',payee:o.payee||'',tags:'',note:'',items:[],rep:false,files:[],msg:''};
+  A=t?{id:t.id,type:t.type,amt:String(t.amt),cur:t.cur||'MVR',cat:t.cat||'',src:t.src||'',bill:t.bill||'',acct:t.acct||'',date:t.date,name:t.name||'',payee:t.payee||'',tags:(t.tags||[]).join(', '),note:t.note||'',items:items(t).map(i=>({n:i.n,a:String(i.a||'')})),rep:false,files:slips(t),msg:t.msg||'',gap:t.gap||0}
+    :{id:null,type:o.type||'exp',amt:o.amt||'',cur:o.cur||S.set.defCur||'MVR',cat:o.cat||'',src:o.src||'',bill:o.bill||'',acct:o.acct??da,date:o.date||'',name:o.name||'',payee:o.payee||'',tags:'',note:'',items:[],rep:false,files:[],msg:'',gap:o.gap||0};
   A.fx=new Set(A.files.map(f=>f.id));A.fresh=!!A.amt;A.more=!!t&&!!(A.msg||A.payee||A.tags||A.note||A.items.length);A.all=false;
   if(!t&&A.type==='inc'&&!A.src&&srcs().length===1)A.src=srcs()[0].id;
   drawAdd();
@@ -968,7 +988,7 @@ function saveTx(again){
   put('items',ex?A.items.filter(x=>x.n.trim()||num(x.a)).map(x=>({n:x.n.trim()||'Item',a:num(x.a)})):[]);
   put('cat',ex?A.cat:'');put('src',ex?'':A.src);
   if(ex&&A.rep&&!A.bill&&!A.id){const bid=newId('b_');write(bid,{name:A.name.trim()||catOf(A.cat).n,cat:A.cat,amt:n,cur:A.cur,day:+d.slice(8),acct:A.acct,gone:false},true);A.bill=bid}
-  put('bill',ex?A.bill:'');put('files',A.files);put('msg',A.msg.trim());
+  put('bill',ex?A.bill:'');put('files',A.files);put('msg',A.msg.trim());if(A.gap)b.gap=1;
   put('rate',A.cur==='USD'?(old&&old.cur==='USD'&&old.rate?old.rate:S.set.rate):0);
   /* Giving an account to an entry from before the balances were set: that money is in the balance already, so keep it still. */
   if(old&&!S.set.accts.includes(old.acct)&&S.set.accts.includes(b.acct)&&(old.ts||0)<=(S.set.balAt||0)){const o=S.set.open||{},v=mvr(b)*(ex?1:-1);setSet({open:{...o,[b.acct]:Math.round(((+o[b.acct]||0)+v)*100)/100}})}
@@ -1050,14 +1070,14 @@ function page(p){
   ${grp('New entries',[sel('defAcct','Default account',S.set.defAcct,[['','None'],...S.set.accts.map(a=>[a,a])]),sel('defCur','Default currency',S.set.defCur||'MVR',[['MVR','MVR'],['USD','USD']])])}
   ${grp('Privacy',[tog('dev.hide','Hide amounts',DEV.hide,'Show * in place of each digit'),tog('dev.fp','Fingerprint to show amounts',DEV.fp,'Once hidden, amounts need your fingerprint or phone screen lock'),go('pin','App lock',DEV.pin?DEV.fpl?'Fingerprint':'Code':'Off')])}
   ${grp('Data',[`<div class="li"><span>Sync<small>${st==='local'?'Saved on this phone and works offline. Copy a backup now and then, and use it to move your data to a new phone.':'Saved to your Claude account, private to you, with a copy on this device for offline use.'}</small></span><span class="v">${esc($('#sync').lastChild.textContent)}</span></div>`,`<button class="li" data-act="csv"><span>Copy all entries as CSV<small>Paste into Excel or Google Sheets</small></span><span class="v" id="csvv">${all().length} ›</span></button>`,go('backup','Back up or restore'),go('wipe','Delete all data')])}
-  <div id="csvout"></div><p class="note" style="text-align:center;margin-top:18px">Monetra 2.9</p>`;
-  if(p==='bals')return back('Set actual balances')+`<p class="note">Type what you really have in each place right now. Monetra matches it without adding any income or spending, and counts on from there.</p>
-  <div class="grp" style="margin-top:12px">${Object.entries(balances().b).map(([a,v])=>`<label class="li"><span>${esc(a)}<small>In MVR</small></span><input class="li-in" data-bal="${esc(a)}" inputmode="decimal" value="${v}" autocomplete="off"></label>`).join('')}</div>
-  <button class="save" data-act="balsave">Save balances</button>
+  <div id="csvout"></div><p class="note" style="text-align:center;margin-top:18px">Monetra 2.10</p>`;
+  if(p==='bals'){const {b,gap}=balances(),first=!S.set.balAt;return back(first?'Set your balances':'Your actual balances')+Object.entries(gap).map(([a,g])=>`<div class="gapb"><p><b>${esc(a)}: ${gapTxt(g)}</b><br>Monetra has ${mm(b[a])}. Your actual is ${mm(r2(b[a]+g))}. ${g<0?'An expense may be missing.':'Some income may be missing, or an expense was entered twice.'}</p><div class="acts"><button class="btn" data-act="gapadd" data-k="${esc(a)}">${g<0?'Add the expense':'Add the income'}</button><button class="btn" data-act="gapfix" data-k="${esc(a)}">Just match it</button></div></div>`).join('')+`<p class="note" style="margin-top:12px">${first?'Type what you really have in each place right now. Monetra starts from there, without adding any income or spending.':'Count your cash and check your bank, then type what is really there. If Monetra has a different figure, the difference shows on Home.'}</p>
+  <div class="grp" style="margin-top:12px">${Object.entries(b).map(([a,v])=>`<label class="li"><span>${esc(a)}<small>${first?'In MVR':'Monetra has '+mm(v)}</small></span><input class="li-in" data-bal="${esc(a)}" inputmode="decimal" value="${r2(v+(gap[a]||0))}" autocomplete="off"></label>`).join('')}</div>
+  <button class="save" data-act="balsave">Save actual balances</button>
   <h3 class="gh">From now on</h3><div class="grp">${sel('defAcct','Account for new entries',S.set.defAcct,[['','None'],...S.set.accts.map(a=>[a,a])],'Picked for you each time. You can still change it on any entry.')}</div>
   <p class="note">An entry only moves a balance when it has an account. Older entries without one are treated as already counted in the figures above.</p>
-  <button class="btn wide" data-act="sp" data-k="accts">Add or rename accounts</button>`;
-  if(p==='accts'){const bal=balances().b;return back('Accounts')+`<button class="btn wide" data-act="sp" data-k="bals" style="margin:0 0 12px">Set actual balances</button><p class="note">Name each place you keep money and what was in it when you started. Balances add your income and take away spending logged to that account.</p>
+  <button class="btn wide" data-act="sp" data-k="accts">Add or rename accounts</button>`}
+  if(p==='accts'){const bal=balances().b;return back('Accounts')+`<button class="btn wide" data-act="sp" data-k="bals" style="margin:0 0 12px">Enter actual balances</button><p class="note">Name each place you keep money and what was in it when you started. Balances add your income and take away spending logged to that account.</p>
   <div class="grp" id="acl" style="margin-top:12px">${S.set.accts.map(a=>accRow(a,(S.set.open||{})[a]||'')).join('')}</div>
   <button class="btn wide" data-act="accadd">Add an account</button><button class="save" data-act="accsave">Save accounts</button>
   <h3 class="gh">Balances now</h3><div class="grp" style="padding:6px 14px">${Object.entries(bal).map(([a,v])=>`<div class="bal"><span>${esc(a)}</span><b>${esc(fm(v))}</b></div>`).join('')||'<p class="note">No accounts yet.</p>'}</div>`}
@@ -1122,7 +1142,7 @@ async function fpOpen(auto){
 const unlocked=()=>{fpStop?.abort();fpStop=null;$('#lock').classList.remove('on');$('#lock').innerHTML=''};
 const fpOn=()=>!!DEV.fp&&DEV.hide;
 /* Screens that would show a saved amount in a box, or copy it out, ask first too. */
-const fpGate=({act,k='',id})=>act==='hide'||act==='fview'&&!A||['edit','addlike','again','week','editsrc','csv','bkcopy','bkfile'].includes(act)||act==='logsrc'&&S.src[id]?.exp&&freq(S.src[id])!=='daily'||act==='logbill'&&S.bill[id]?.amt||(act==='sp'||act==='settings')&&/^(accts|bals|budgets|bill:.)/.test(k);
+const fpGate=({act,k='',id})=>act==='hide'||act==='fview'&&!A||['edit','addlike','again','week','editsrc','csv','bkcopy','bkfile','gapadd'].includes(act)||act==='logsrc'&&S.src[id]?.exp&&freq(S.src[id])!=='daily'||act==='logbill'&&S.bill[id]?.amt||(act==='sp'||act==='settings')&&/^(accts|bals|budgets|bill:.)/.test(k);
 let pinIn='',away=0;
 function lock(){if(!DEV.pin)return;pinIn='';const l=$('#lock');l.classList.add('on');l.innerHTML=`<span class="brand">Monetra</span><p id="lmsg">${DEV.fpl?'Use your fingerprint or enter your code':'Enter your code'}</p><div class="pins">${'<i></i>'.repeat(4)}</div><div class="keys">${['1','2','3','4','5','6','7','8','9',DEV.fpl?'fp':'','0','del'].map(k=>k?`<button class="key" data-lk="${k}" aria-label="${({del:'Delete digit',fp:'Use fingerprint'})[k]||k}">${k==='del'?DEL:k==='fp'?ic('finger'):k}</button>`:'<span></span>').join('')}</div>`;if(DEV.fpl)setTimeout(()=>{if(!document.hidden&&l.classList.contains('on'))fpOpen(true)},250)}
 function lk(k){
@@ -1208,13 +1228,17 @@ function act(b,e){
       const open={};for(const r of rows)if(r.o)open[r.n]=r.o;
       for(const r of rows)if(r.old&&r.old!==r.n)for(const t of Object.values(S.tx))if(t.acct===r.old)write(t.id,{...t,acct:r.n},true);
       for(const r of rows)if(r.old&&r.old!==r.n)for(const x of [...Object.values(S.src),...Object.values(S.bill)])if(x.acct===r.old)write(x.id,{...x,acct:r.n},true);
-      const da=rows.find(r=>r.old===S.set.defAcct)?.n||'';
-      setSet({accts:names,open,defAcct:names.includes(da)?da:''});setSheet('main');toast('Accounts saved');break}
+      const da=rows.find(r=>r.old===S.set.defAcct)?.n||'',was=S.set.act||{},ac={};for(const r of rows)if(r.old&&was[r.old])ac[r.n]=was[r.old];
+      setSet({accts:names,open,act:ac,defAcct:names.includes(da)?da:''});setSheet('main');toast('Accounts saved');break}
     case 'balsave':{
-      const now=balances().b,open={...(S.set.open||{})};
+      const {b:now}=balances(),first=!S.set.balAt,open={...(S.set.open||{})},ac={...(S.set.act||{})},at=Date.now();
       for(const i of document.querySelectorAll('[data-bal]')){const a=i.dataset.bal,x=i.value.replace(/[\s,]/g,'').replace('−','-');if(!x||!(a in now))continue;if(!/^-?(\d+\.?\d*|\.\d+)$/.test(x)){i.focus();toast('Check the figure for '+a);return}
-        open[a]=Math.round(((+open[a]||0)+ +x-now[a])*100)/100}
-      setSet({open,balAt:Date.now()});shut();render();toast('Balances match your real money');break}
+        ac[a]={v:r2(+x),at};if(first)open[a]=r2((+open[a]||0)+ +x-now[a])}
+      setSet({open,act:ac,...(first?{balAt:at}:{})});const g=Object.entries(balances().gap);
+      if(g.length){setSheet('bals');toast(g.map(([a,v])=>a+': '+gapTxt(v,fm)).join(', '))}else{shut();render();toast('Balances match your real money')}break}
+    case 'gapadd':{const g=balances().gap[k];if(g)addSheet({type:g<0?'exp':'inc',amt:String(Math.abs(g)),cur:'MVR',acct:k,gap:1});break}
+    case 'gapfix':{const {gap}=balances(),g=gap[k];if(!g)break;setSet({open:{...(S.set.open||{}),[k]:r2((+(S.set.open||{})[k]||0)+g)},...(Object.keys(gap).length===1?{balAt:Date.now()}:{})});if(Object.keys(balances().gap).length)setSheet('bals');else{shut();render()}toast(k+' now matches your real money');break}
+    case 'noacct':F.a='_none';F.t='all';F.c='';F.q='';F.n=150;location.hash='activity';break;
     case 'catcol':{const r=b.closest('.ed'),i=(PAL.indexOf(r.dataset.c)+1)%PAL.length;r.dataset.c=PAL[i];b.style.setProperty('--c',PAL[i]);break}
     case 'catadd':{const d=document.createElement('div');d.innerHTML=catRow({k:newId('c_'),n:'',c:PAL[cats().length%PAL.length]});const r=d.firstChild;$('#ctl').appendChild(r);r.querySelector('.cn').focus();break}
     case 'catsave':{
