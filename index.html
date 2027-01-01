@@ -746,6 +746,7 @@ function vCard(){
   const one=({c,x})=>`<article class="card src"><div class="dh">${cardDot}<span class="t"><b>${esc(c.name)}</b><small>${x.limit?'Limit '+mc(x.limit,x.cur):'No limit added'}</small></span>${x.limit?`<span class="amt">${mc(Math.abs(x.avail),x.cur)}<small class="${x.avail<0?'late':''}">${x.avail<0?'over the limit':'left to spend'}</small></span>`:`<span class="amt">${mc(Math.abs(x.owed),x.cur)}<small>${x.owed<0?'in credit':'owed'}</small></span>`}</div>
     ${x.limit?`<div class="meter e ${x.avail<0?'over':''}"><i style="width:${Math.min(100,x.used)}%"></i></div><div class="st"><b>${Math.round(x.used)}% of the limit used</b>${cs.length>1?`<span>${mc(Math.abs(x.owed),x.cur)} ${x.owed<0?'in credit':'owed'}</span>`:''}</div>`:''}
     <div class="acts">${btn('paycard',c,'Pay card','pri')}${btn('buycard',c,'Add purchase')}</div>
+    <div class="chips" style="margin-top:6px">${['Monthly charge','Excess limit charge'].map(n=>`<button class="chip ghost" data-act="feecard" data-id="${esc(c.id)}" data-k="${n}">+ ${n}</button>`).join('')}</div>
     <hr>${x.due?`<div class="facts st3"><div><span>Statement</span><b>${mc(c.stmt,x.cur)}</b></div><div><span>Minimum</span><b>${c.min>0?mc(c.min,x.cur):'–'}</b></div><div><span>Due date</span><b>${esc(short(x.due))}</b></div></div>
     <div class="st ${x.cls}"><b>${esc(x.st)}</b><span>${x.left?(x.done?mc(x.left,x.cur)+' of it left':mc(x.need,x.cur)+' to pay'):''}</span></div>${x.old?`<p class="note">When your next statement arrives, add it here to see the new due date.</p>`:''}`:`<p class="note" style="margin-top:12px">Add your last statement to see the minimum payment and due date here and on Home.</p>`}
     <div class="acts">${btn('stmtcard',c,'Statement',x.old?'pri':'')}${btn('balcard',c,'Match bank')}${btn('editcard',c,'Edit')}</div></article>`;
@@ -776,7 +777,7 @@ function cardBody(){
 function cardSum(){
   const el=$('#csum');if(!el)return;const b=cardBody(),old=CF.id&&S.card[CF.id],o=[],owed=old&&b.atTs===old.atTs?cardX(old).owed:b.bal;
   if(CF.part!=='st'&&(owed||b.limit))o.push(`You owe ${mc(Math.abs(owed),b.cur)}${b.limit?owed>b.limit?', over your limit':', with '+mc(b.limit-owed,b.cur)+' left to spend':''}.`);
-  if(CF.part==='bal'&&old){const d=r2(owed-cardX(old).owed);if(d)o.push(`That is ${mc(Math.abs(d),b.cur)} ${d>0?'more':'less'} than Monetra had. ${d>0?'It is usually interest, a fee or a purchase not logged yet. To count it as spending, add it as a purchase instead.':'It is usually a payment or refund not logged yet.'}`)}
+  if(CF.part==='bal'&&old){const d=r2(owed-cardX(old).owed);if(d)o.push(`That is ${mc(Math.abs(d),b.cur)} ${d>0?'more':'less'} than Monetra had. ${d>0?'It is usually interest, a fee or a purchase not logged yet. To count it as spending, add it on the card instead.':'It is usually a payment or refund not logged yet.'}`)}
   if(CF.part!=='bal'&&b.stmt&&!pos(CF.paid)&&b.paid0>0)o.push(`You owe less than the statement, so at least ${mc(b.paid0,b.cur)} of it is already paid.`);
   el.innerHTML=o.join(' ');
 }
@@ -1447,6 +1448,7 @@ function act(b,e){
     case 'csave':saveCard();break;
     case 'cdel':{const s=S.card[id];shut();write(id,{...s,gone:true});toast('Card removed',{id,b:{...s}});break}
     case 'buycard':{const c=S.card[id];if(c)addSheet({type:'exp',acct:c.name});break}
+    case 'feecard':{const c=S.card[id];if(c)addSheet({type:'exp',cat:'bills',acct:c.name,name:k,cur:c.cur});break}
     case 'paycard':{const c=S.card[id];if(c){const x=cardX(c);addSheet({type:'pay',card:id,amt:x.need?String(x.need):'',cur:x.cur,acct:S.set.accts.includes(c.acct)?c.acct:undefined})}break}
     case 'newloan':loanForm(null,k);break;
     case 'editloan':loanForm(id);break;
